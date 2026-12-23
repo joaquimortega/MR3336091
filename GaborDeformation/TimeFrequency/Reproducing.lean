@@ -10,8 +10,8 @@ public import GaborDeformation.TimeFrequency.Feichtinger
 /-!
 # The short-time Fourier transform of tempered distributions (Section 2.4)
 
-The inversion formula, the independence of the modulation spaces of the window, their inclusions, and
-the descriptions of `M¹`, `M²` and `M⁰`.
+The inversion formula, the independence of the modulation spaces of the window, their inclusions,
+and the descriptions of `M¹`, `M²` and `M⁰`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
