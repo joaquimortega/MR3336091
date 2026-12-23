@@ -8,12 +8,23 @@ module
 public import GaborDeformation.TimeFrequency.WeakStar
 public import GaborDeformation.Wilson.Isomorphism
 public import GaborDeformation.Sets
+import GaborDeformation.ClosedRange
 
 /-!
 # The matrix of a Gabor system in a Wilson basis (Section 5)
 
-Common tools of the two characterizations of Section 5: the matrix `⟨π(a) g, w_γ⟩` of a Gabor
-system in a Wilson basis `(w_γ)`, and some elementary facts on the norms of `M^p` and `ℓ^p`.
+Common tools of the proofs of Theorem 3.2 and of the two characterizations of Section 5.
+
+## Main declarations
+
+* `WilsonSystem φ`: a Wilson basis `(w_γ)` of the modulation spaces `M^p`, with the facts on its
+  coefficients that are used later; `exists_wilsonSystem` says that there is one.
+* `WilsonSystem.matrix` and `WilsonSystem.transposeMatrix`: the matrices `⟨π(a) g, w_γ⟩` and
+  `⟨w_γ, π(a) g⟩`, `a ∈ Λ`, whose columns are bounded in `ℓ¹`.
+* `exists_forall_preimage_of_lower_bound`: a lower bound of the transposed matrix on `ℓ^∞` gives
+  solutions in `ℓ¹` with a uniform estimate.
+
+The file starts with elementary facts on the norms of `ℓ^p` and `M^p`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -25,7 +36,7 @@ namespace GaborDeformation
 
 variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)}
 
-/-! ## Norms -/
+/-! ## Norms of `ℓ^p` -/
 
 /-- The norm of `ℓ^p` does not change under a change of phases. -/
 theorem lpNorm_congr_norm {ι : Type*} (p : ℝ≥0∞) {c c' : ι → ℂ} (h : ∀ i, ‖c i‖ = ‖c' i‖) :
@@ -33,45 +44,117 @@ theorem lpNorm_congr_norm {ι : Type*} (p : ℝ≥0∞) {c c' : ι → ℂ} (h :
   have h' : ∀ i, ‖c i‖ₑ = ‖c' i‖ₑ := fun i ↦ by rw [← ofReal_norm, h, ofReal_norm]
   simp only [lpNorm, h']
 
+/-- The norm of `ℓ^p` does not change under conjugation. -/
+theorem lpNorm_conj {ι : Type*} (p : ℝ≥0∞) (c : ι → ℂ) :
+    lpNorm p (fun i ↦ conj (c i)) = lpNorm p c :=
+  lpNorm_congr_norm p fun i ↦ RCLike.norm_conj (c i)
+
+/-- The norm of `ℓ^∞` is homogeneous. -/
+theorem lpNorm_top_smul {ι : Type*} (t : ℂ) (c : ι → ℂ) :
+    lpNorm ∞ (t • c) = ‖t‖ₑ * lpNorm ∞ c := by
+  simp only [lpNorm_top_eq_iSup, Pi.smul_apply, smul_eq_mul, eNorm_mul, ENNReal.mul_iSup]
+
 /-- The supremum of a sequence is at most its norm in `ℓ^p`. -/
 theorem lpNorm_top_le {ι : Type*} {p : ℝ≥0∞} (hp : 1 ≤ p) (c : ι → ℂ) :
     lpNorm ∞ c ≤ lpNorm p c := by
-  rw [lpNorm, ite_eq_left rfl]
+  rw [lpNorm_top_eq_iSup]
   exact iSup_le fun i ↦ Loc.le_lpE hp (fun i ↦ ‖c i‖ₑ) i
 
 /-- A term of a sequence is at most the supremum. -/
 theorem enorm_le_lpNorm_top {ι : Type*} (c : ι → ℂ) (i : ι) : ‖c i‖ₑ ≤ lpNorm ∞ c := by
-  rw [lpNorm, ite_eq_left rfl]
+  rw [lpNorm_top_eq_iSup]
   exact le_iSup (fun i ↦ ‖c i‖ₑ) i
 
-/-- The supremum of the moduli of a sequence. -/
+/-- The supremum of the moduli of a sequence is at most `M` if and only if every modulus is. -/
 theorem lpNorm_top_le_iff {ι : Type*} {c : ι → ℂ} {M : ℝ≥0∞} :
     lpNorm ∞ c ≤ M ↔ ∀ i, ‖c i‖ₑ ≤ M := by
-  rw [lpNorm, ite_eq_left rfl, iSup_le_iff]
+  rw [lpNorm_top_eq_iSup, iSup_le_iff]
 
-/-- A continuous function is bounded everywhere by its norm in `L^∞`. -/
-theorem enorm_le_eLpNorm_top {F : Phase d → ℂ} (hF : Continuous F) (z : Phase d) :
-    ‖F z‖ₑ ≤ eLpNorm F ∞ := by
-  have h : ∀ᵐ w, ‖F w‖ₑ ≤ eLpNorm F ∞ := by
-    rw [eLpNorm_exponent_top hF.aestronglyMeasurable]
-    exact eNorm_ae_le_eLpNormEssSup _ _
-  have h' : (fun w ↦ max ‖F w‖ₑ (eLpNorm F ∞)) = fun _ ↦ eLpNorm F ∞ :=
-    Measure.eq_of_ae_eq (μ := volume) (h.mono fun w hw ↦ max_eq_right hw)
-      (hF.eNorm.max continuous_const) continuous_const
-  exact (le_max_left _ _).trans_eq (congrFun h' z)
+/-- The indicator of a point has norm `1` in `ℓ¹`. -/
+theorem lpNorm_one_single {ι : Type*} [DecidableEq ι] (i : ι) :
+    lpNorm 1 (Pi.single i (1 : ℂ)) = 1 := by
+  rw [lpNorm_one_eq_tsum, tsum_eq_single i fun j hj ↦ by simp [hj]]
+  simp
 
-/-- The norm in `L^∞` of a continuous function is at most a bound of its moduli. -/
-theorem eLpNorm_top_le {F : Phase d → ℂ} (hF : Continuous F) {M : ℝ≥0∞} (h : ∀ z, ‖F z‖ₑ ≤ M) :
-    eLpNorm F ∞ ≤ M := by
-  rw [eLpNorm_exponent_top hF.aestronglyMeasurable]
-  exact essSup_le_of_ae_le _ (ae_of_all _ h)
+/-! ## Constants -/
+
+/-- From `a x ≤ b y` follows `(a / b) x ≤ y`. -/
+theorem coe_div_mul_le {a b : ℝ≥0} (hb : 0 < b) {x y : ℝ≥0∞} (h : (a : ℝ≥0∞) * x ≤ b * y) :
+    ((a / b : ℝ≥0) : ℝ≥0∞) * x ≤ y := by
+  rw [ENNReal.coe_div hb.ne', ← ENNReal.mul_div_right_comm]
+  exact ENNReal.div_le_of_le_mul' h
+
+/-- If `ε x ≤ y` fails and `x` is finite, then after a normalization `x` becomes `1` and `y`
+becomes at most `ε`. -/
+theorem exists_enorm_mul_eq_one_and_le {x y ε : ℝ≥0∞} (hx : x ≠ ∞) (h : ¬ ε * x ≤ y) :
+    ∃ t : ℂ, ‖t‖ₑ * x = 1 ∧ ‖t‖ₑ * y ≤ ε := by
+  rw [not_le] at h
+  have h0 : x ≠ 0 := fun h0 ↦ by simp [h0] at h
+  have ht : ‖((x.toReal⁻¹ : ℝ) : ℂ)‖ₑ = x⁻¹ := by
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg
+      (inv_nonneg.2 ENNReal.toReal_nonneg), ENNReal.ofReal_inv_of_pos
+      (ENNReal.toReal_pos h0 hx), ENNReal.ofReal_toReal hx]
+  refine ⟨(x.toReal⁻¹ : ℝ), by rw [ht, ENNReal.inv_mul_cancel h0 hx], ?_⟩
+  rw [ht]
+  refine (mul_le_mul_right h.le _).trans_eq ?_
+  rw [mul_left_comm, ENNReal.inv_mul_cancel h0 hx, mul_one]
+
+/-- If the transpose of a matrix with columns bounded in `ℓ¹` is bounded below on `ℓ^∞`, then the
+matrix maps `ℓ¹` onto `ℓ¹`, with a bound for the norm of a preimage. -/
+theorem exists_forall_preimage_of_lower_bound {I J : Type*} {T : I → J → ℂ} {M : ℝ≥0}
+    (hM : ∀ j, ∑' i, ‖T i j‖ₑ ≤ M) {A : ℝ≥0∞} (hA : 0 < A) {C : ℝ≥0} (hC : 0 < C)
+    (h : ∀ a : I → ℂ, lpNorm ∞ a < ∞ → A * lpNorm ∞ a ≤ C * lpNorm ∞ fun j ↦ ∑' i, T i j * a i) :
+    ∃ K : ℝ≥0, ∀ b : I → ℂ, lpNorm 1 b < ∞ →
+      ∃ c : J → ℂ, lpNorm 1 c ≤ K * lpNorm 1 b ∧ ∀ i, ∑' j, T i j * c j = b i := by
+  obtain ⟨A', hA'0, hA'A⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hA
+  have hδ : 0 < A' / C := div_pos (by exact_mod_cast hA'0) hC
+  refine ⟨2 * (A' / C)⁻¹, fun b hb ↦ ?_⟩
+  obtain ⟨c, hc, hcb⟩ := exists_preimage_of_lower_bound hM hδ
+    (fun a ha ↦ coe_div_mul_le hC ((mul_le_mul_left hA'A.le _).trans (h a ha))) hb
+  refine ⟨c, ?_, hcb⟩
+  rwa [ENNReal.coe_mul, ENNReal.coe_inv hδ.ne', ENNReal.coe_ofNat]
+
+/-! ## Time–frequency shifts and norms of `M^p` -/
+
+/-- A time–frequency shift of a function that vanishes almost everywhere vanishes almost
+everywhere. -/
+theorem tfShift_ae_eq_zero {g : Rd d → ℂ} (hg : g =ᵐ[volume] 0) (z : Phase d) :
+    tfShift z g =ᵐ[volume] 0 :=
+  (tfShift_congr hg z).trans (Eventually.of_forall fun t ↦ by simp [tfShift])
+
+/-- The norm of `V_g f` in `L^p` does not change under a time–frequency shift of `f`. -/
+theorem eLpNorm_stft_tfShift (p : ℝ≥0∞) {g f : Rd d → ℂ} (hg : MemLp g 2) (hf : MemLp f 2)
+    (z : Phase d) : eLpNorm (stft g (tfShift z f)) p = eLpNorm (stft g f) p := by
+  have hc := continuous_stft hg hf
+  have h : (fun w ↦ ‖stft g (tfShift z f) w‖) = (fun w ↦ ‖stft g f w‖) ∘ fun w ↦ w - z :=
+    funext fun w ↦ norm_stft_tfShift _ _ _ _
+  rw [← eLpNorm_norm _ (continuous_stft hg (memLp_tfShift hf z)).aestronglyMeasurable, h,
+    eLpNorm_comp_measurePreserving hc.norm.aestronglyMeasurable
+      (measurePreserving_sub_right volume z), eLpNorm_norm _ hc.aestronglyMeasurable]
+
+/-- The norm in `M^p` of a distribution represented by `k` is the norm of `V_φ k` in `L^p`. -/
+theorem IsRepresentedBy.modNorm_eq {f : 𝓢'(Rd d, ℂ)} {k : Rd d → ℂ} (hf : IsRepresentedBy f k)
+    (p : ℝ≥0∞) : modNorm φ p f = eLpNorm (stft φ k) p := by
+  have h : distStft φ f = stft φ k := funext hf.distStft_eq
+  rw [modNorm, h]
+
+/-- The spaces `M^p` increase with `p`. -/
+theorem MemMod.of_le (hφ : φ ≠ 0) {p q : ℝ≥0∞} (hp : 1 ≤ p) (hpq : p ≤ q) {f : 𝓢'(Rd d, ℂ)}
+    (hf : MemMod φ p f) : MemMod φ q f := by
+  obtain ⟨C, hC⟩ := exists_modNorm_le_of_le hφ
+  exact (hC p q hp hpq f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
+
+/-- The distribution `0` has norm `0`. -/
+theorem modNorm_zero (p : ℝ≥0∞) : modNorm φ p (0 : 𝓢'(Rd d, ℂ)) = 0 := by
+  have h : distStft φ (0 : 𝓢'(Rd d, ℂ)) = 0 := rfl
+  rw [modNorm, h, eLpNorm_zero]
 
 /-- A distribution with norm `0` is `0`. -/
 theorem eq_zero_of_modNorm_eq_zero (hφ : φ ≠ 0) {p : ℝ≥0∞} (hp : p ≠ 0) {f : 𝓢'(Rd d, ℂ)}
     (hf : modNorm φ p f = 0) : f = 0 := by
   have h := (eLpNorm_eq_zero_iff hp).1 hf
   have h' : distStft φ f = 0 :=
-    Measure.eq_of_ae_eq h (continuous_distStft φ f) continuous_const
+    ((continuous_distStft φ f).ae_eq_iff_eq volume continuous_zero).1 h
   refine eq_of_distStft_eq hφ fun z ↦ ?_
   rw [h']
   simp [distStft]
@@ -108,24 +191,18 @@ theorem modPairing_sub_left {f f' : 𝓢'(Rd d, ℂ)} (hf : MemMod φ ∞ f) (hf
   · rw [h1, modPairing_add_left hf h2 hh, modPairing_smul_left]
     ring
 
-/-- There is a distribution of `M^∞` that is not `0`. -/
+/-- There is a distribution of `M¹` and of `M^∞` that is not `0`. -/
 theorem exists_memMod_ne_zero (hφ : φ ≠ 0) : ∃ f : 𝓢'(Rd d, ℂ),
     MemMod φ 1 f ∧ MemMod φ ∞ f ∧ f ≠ 0 := by
   have hφ1 := isFeichtinger_schwartz φ
   obtain ⟨f, hf⟩ := exists_isRepresentedBy hφ1.1
   have h1 : MemMod φ 1 f := (memMod_one_iff hφ f).2 ⟨φ, hφ1, hf⟩
-  obtain ⟨C, hC⟩ := exists_modNorm_le_of_le hφ
-  refine ⟨f, h1, (hC 1 ∞ le_rfl le_top f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h1),
-    fun h0 ↦ ?_⟩
+  refine ⟨f, h1, h1.of_le hφ le_rfl le_top, fun h0 ↦ ?_⟩
   have h2 := hf.modNorm_two (φ := φ) hφ1.1
-  have h3 : modNorm φ 2 f = 0 := by
-    have : distStft φ f = 0 := funext fun z ↦ by rw [h0]; simp [distStft]
-    rw [modNorm, this, eLpNorm_zero]
-  have h4 : eLpNorm φ 2 ≠ 0 := fun h5 ↦ by
-    have h6 := (eLpNorm_eq_zero_iff two_ne_zero).1 h5
-    have h7 := Measure.eq_of_ae_eq h6 φ.continuous continuous_const
-    exact hφ (SchwartzMap.ext fun t ↦ by simpa using congrFun h7 t)
-  exact mul_ne_zero h4 h4 (h2.symm.trans h3)
+  rw [h0, modNorm_zero] at h2
+  have h3 : eLpNorm φ 2 ≠ 0 := fun h ↦
+    not_ae_eq_zero_of_ne_zero hφ ((eLpNorm_eq_zero_iff two_ne_zero).1 h)
+  exact mul_ne_zero h3 h3 h2.symm
 
 /-! ## Gabor systems with relatively separated points -/
 
@@ -150,6 +227,14 @@ theorem isAmalgamTest_conj_stft {g : Rd d → ℂ} (hg : IsFeichtinger g) (y : P
   exact eLpNorm_congr_norm_ae hc.aestronglyMeasurable hF.1.aestronglyMeasurable
     (ae_of_all _ fun y ↦ RCLike.norm_conj _)
 
+/-- The synthesis of bounded coefficients is in `M^∞`. -/
+theorem memMod_synthesisOp (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
+    {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) {c : Λ → ℂ} (hc : lpNorm ∞ c < ∞) :
+    MemMod φ ∞ (synthesisOp g Λ c) := by
+  obtain ⟨Φ, N, hF⟩ := exists_isLocalizedFamily_of_isRelativelySeparated φ hg hΛ
+  obtain ⟨C, hC⟩ := exists_modNorm_synthesis_le hφ hF.norm_lt_top N Unit
+  exact (hC hF ∞ le_top c hc).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hc)
+
 /-- The pairing of a synthesis of the Gabor system with a time–frequency shift of the window. -/
 theorem modPairing_synthesisOp_tfShift (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
     {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) {c : Λ → ℂ} (hc : lpNorm ∞ c < ∞)
@@ -162,23 +247,6 @@ theorem modPairing_synthesisOp_tfShift (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg :
   congr 1
   rw [stft, ← integral_conj]
   exact integral_congr_ae (ae_of_all _ fun t ↦ by simp [mul_comm])
-
-/-- The `L²` norm of a nonzero Schwartz window is positive. -/
-theorem integral_norm_sq_schwartz_pos (hφ : φ ≠ 0) : 0 < ∫ t, ‖φ t‖ ^ 2 := by
-  obtain ⟨t, ht⟩ : ∃ t, φ t ≠ 0 := by
-    by_contra h
-    exact hφ (SchwartzMap.ext fun t ↦ by simpa using not_not.1 (not_exists.1 h t))
-  rw [integral_pos_iff_support_of_nonneg (fun _ ↦ sq_nonneg _)
-    ((isFeichtinger_schwartz φ).1.integrable_norm_pow two_ne_zero)]
-  exact (φ.continuous.norm.pow 2).isOpen_support.measure_pos volume ⟨t, by simpa using ht⟩
-
-/-- If `C⁻¹`-type bounds combine: from `a x ≤ b y` follows `(a / b) x ≤ y`. -/
-theorem coe_div_mul_le' {a b : ℝ≥0} (hb : 0 < b) {x y : ℝ≥0∞} (h : (a : ℝ≥0∞) * x ≤ b * y) :
-    ((a / b : ℝ≥0) : ℝ≥0∞) * x ≤ y := by
-  have hb0 : (b : ℝ≥0∞) ≠ 0 := by simpa using hb.ne'
-  rw [ENNReal.coe_div hb.ne', ← ENNReal.mul_div_right_comm,
-    ENNReal.div_le_iff hb0 ENNReal.coe_ne_top, mul_comm y]
-  exact h
 
 /-! ## The Wilson basis -/
 
@@ -203,19 +271,25 @@ structure WilsonSystem (φ : 𝓢(Rd d, ℂ)) where
   hasSum : ∀ c : Γ → ℂ, lpNorm ∞ c < ∞ → ∀ h : Rd d → ℂ, IsFeichtinger h →
     HasSum (fun γ ↦ c γ * ∫ t, w γ t * conj (h t)) (modPairing φ (synthesis w c) h)
 
-/-- Wilson systems exist. -/
-theorem nonempty_wilsonSystem (hφ : φ ≠ 0) : Nonempty (WilsonSystem φ) := by
+/-- There is a Wilson system. Its functions are a localized family, concentrated around the
+reflections of the points of the index set. -/
+theorem exists_wilsonSystem (hφ : φ ≠ 0) :
+    ∃ (W : WilsonSystem φ) (ΦW : Phase d → ℝ≥0∞) (NW : ℕ), IsLocalizedFamily φ ΦW NW
+      (fun (σ : Fin d → ℤˣ) (γ : W.Γ) ↦ reflectFreq σ (γ : Phase d)) W.w := by
   obtain ⟨g, Γ, w, hw⟩ := exists_isWilsonBasis d
   obtain ⟨ΦW, NW, hloc⟩ := hw.exists_isLocalizedFamily φ
   obtain ⟨C₁, hC₁, heq⟩ := hw.exists_norm_equiv hφ
   obtain ⟨C₂, hsyn⟩ := exists_modNorm_synthesis_le hφ hloc.norm_lt_top NW (Fin d → ℤˣ)
-  obtain ⟨C₃, hC₃⟩ := exists_modNorm_le_of_le hφ
   refine ⟨⟨Γ, w, C₁, hC₁, hloc.isFeichtinger hφ, fun f hf ↦ hw.synthesis_coeff hφ hf,
-    fun p hp c hc ↦ ?_, heq, fun c hc h hh ↦ hloc.hasSum_modPairing hφ hc hh⟩⟩
+    fun p hp c hc ↦ ?_, heq, fun c hc h hh ↦ hloc.hasSum_modPairing hφ hc hh⟩, ΦW, NW, hloc⟩
   have h1 : MemMod φ p (synthesis w c) :=
     (hsyn hloc p hp c hc).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hc)
-  exact ⟨h1, (hC₃ _ _ hp le_top _).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h1),
-    hw.coeff_synthesis hφ (Loc.lpE_lt_top_of_le hp le_top hc)⟩
+  exact ⟨h1, h1.of_le hφ hp le_top, hw.coeff_synthesis hφ (Loc.lpE_lt_top_of_le hp le_top hc)⟩
+
+/-- Wilson systems exist. -/
+theorem nonempty_wilsonSystem (hφ : φ ≠ 0) : Nonempty (WilsonSystem φ) :=
+  let ⟨W, _⟩ := exists_wilsonSystem hφ
+  ⟨W⟩
 
 namespace WilsonSystem
 
@@ -233,30 +307,16 @@ theorem exists_tsum_matrix_le (W : WilsonSystem φ) (hφ : φ ≠ 0) {g : Rd d �
   have ha := hg.tfShift (a : Phase d)
   obtain ⟨f, hf⟩ := exists_isRepresentedBy ha.1
   have hnorm : modNorm φ 1 f = eLpNorm (stft φ g) 1 := by
-    have h1 : distStft φ f = stft φ (tfShift (a : Phase d) g) := funext hf.distStft_eq
-    rw [modNorm, h1]
-    have hc := continuous_stft (isFeichtinger_schwartz φ).1 hg.1
-    have h2 : (fun z ↦ ‖stft φ (tfShift (a : Phase d) g) z‖) =
-        (fun z ↦ ‖stft φ g z‖) ∘ fun z ↦ z - (a : Phase d) :=
-      funext fun z ↦ norm_stft_tfShift _ _ _ _
-    have h3 : AEStronglyMeasurable (stft φ (tfShift (a : Phase d) g)) :=
-      (continuous_stft (isFeichtinger_schwartz φ).1 ha.1).aestronglyMeasurable
-    rw [← eLpNorm_norm _ h3, h2, eLpNorm_comp_measurePreserving
-      hc.norm.aestronglyMeasurable (measurePreserving_sub_right volume (a : Phase d)),
-      eLpNorm_norm _ hc.aestronglyMeasurable]
-  obtain ⟨C₃, hC₃⟩ := exists_modNorm_le_of_le hφ
+    rw [hf.modNorm_eq, eLpNorm_stft_tfShift 1 (isFeichtinger_schwartz φ).1 hg.1]
   have h1 : MemMod φ 1 f := by rw [MemMod, hnorm]; exact hfin
-  have hinf : MemMod φ ∞ f :=
-    (hC₃ 1 ∞ le_rfl le_top f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h1)
+  have hinf : MemMod φ ∞ f := h1.of_le hφ le_rfl le_top
   have h2 := (W.equiv 1 le_rfl f hinf).1
-  rw [hnorm, Loc.lpNorm_eq_lpE] at h2
+  rw [hnorm, lpNorm_one_eq_tsum] at h2
   rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hfin.ne]
   have h3 : ∀ γ, ‖W.matrix g Λ γ a‖ₑ = ‖modPairing φ f (W.w γ)‖ₑ := fun γ ↦ by
     rw [hf.modPairing_eq hφ ha.1 (W.isFeichtinger γ).1]
     rfl
-  refine le_of_eq_of_le ?_ h2
-  simp only [h3, Loc.lpE, ENNReal.one_ne_top, ite_false, ENNReal.toReal_one, ENNReal.rpow_one,
-    div_one]
+  exact le_of_eq_of_le (tsum_congr h3) h2
 
 /-- The transpose of the matrix: `conj ⟨u, π(a) g⟩ = ∑ A_{γa} b_γ` for
 `u = ∑ conj (b_γ) w_γ`. -/
@@ -264,8 +324,7 @@ theorem tsum_matrix_mul (W : WilsonSystem φ) {g : Rd d → ℂ} (hg : IsFeichti
     (Λ : Set (Phase d)) {b : W.Γ → ℂ} (hb : lpNorm ∞ b < ∞) (a : Λ) :
     ∑' γ, W.matrix g Λ γ a * b γ =
       conj (modPairing φ (synthesis W.w fun γ ↦ conj (b γ)) (tfShift (a : Phase d) g)) := by
-  have hb' : lpNorm ∞ (fun γ ↦ conj (b γ)) < ∞ := by
-    rwa [lpNorm_congr_norm ∞ fun γ ↦ RCLike.norm_conj (b γ)]
+  have hb' : lpNorm ∞ (fun γ ↦ conj (b γ)) < ∞ := by rwa [lpNorm_conj]
   have h := (W.hasSum _ hb' _ (hg.tfShift (a : Phase d))).map (starRingEnd ℂ)
     Complex.continuous_conj
   rw [← h.tsum_eq]
@@ -282,8 +341,7 @@ theorem coeff_synthesisOp (W : WilsonSystem φ) (hφ : φ ≠ 0) {g : Rd d → �
     MemMod φ ∞ (synthesisOp g Λ c) ∧
       ∀ γ, modPairing φ (synthesisOp g Λ c) (W.w γ) = ∑' a, W.matrix g Λ γ a * c a := by
   obtain ⟨Φ, N, hF⟩ := exists_isLocalizedFamily_of_isRelativelySeparated φ hg hΛ
-  obtain ⟨C, hC⟩ := exists_modNorm_synthesis_le hφ hF.norm_lt_top N Unit
-  refine ⟨(hC hF ∞ le_top c hc).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hc), fun γ ↦ ?_⟩
+  refine ⟨memMod_synthesisOp hφ hg hΛ hc, fun γ ↦ ?_⟩
   change modPairing φ (synthesis _ c) _ = _
   rw [← (hF.hasSum_modPairing hφ hc (W.isFeichtinger γ)).tsum_eq]
   exact tsum_congr fun a ↦ mul_comm _ _
@@ -317,12 +375,7 @@ theorem exists_tsum_transpose_le (W : WilsonSystem φ) (hφ : φ ≠ 0) {g : Rd 
     ENNReal.coe_lt_top hrel) hfin) ENNReal.coe_lt_top).ne
   refine ⟨B.toNNReal, fun γ ↦ ?_⟩
   set e : W.Γ → ℂ := Pi.single γ 1 with he
-  have he1 : lpNorm 1 e = 1 := by
-    have h1 : ∀ b : W.Γ, b ≠ γ → ‖e b‖ₑ = 0 := fun b hb ↦ by simp [he, hb]
-    simp only [lpNorm, ENNReal.one_ne_top, ite_false, ENNReal.toReal_one, ENNReal.rpow_one,
-      div_one]
-    rw [tsum_eq_single _ h1]
-    simp [he]
+  have he1 : lpNorm 1 e = 1 := lpNorm_one_single γ
   obtain ⟨-, hfinf, hfc⟩ := W.synth 1 le_rfl e (he1.trans_lt ENNReal.one_lt_top)
   set f := synthesis W.w e with hf
   have hfnorm : modNorm φ 1 f ≤ W.C := by
@@ -339,9 +392,8 @@ theorem exists_tsum_transpose_le (W : WilsonSystem φ) (hφ : φ ≠ 0) {g : Rd 
   have h2 := hC g 1 Λ f hg le_rfl hΛ
   rw [funext hval] at h2
   rw [ENNReal.coe_toNNReal hBtop, hB]
-  refine le_of_eq_of_le ?_ (h2.trans (mul_le_mul_right hfnorm _))
-  simp only [lpNorm, ENNReal.one_ne_top, ite_false, ENNReal.toReal_one, ENNReal.rpow_one,
-    div_one]
+  rw [lpNorm_one_eq_tsum] at h2
+  exact h2.trans (mul_le_mul_right hfnorm _)
 
 /-- The transpose of `⟨w_γ, π(a) g⟩` is the conjugate of the Wilson coefficients of the synthesis
 of the conjugate sequence. -/
@@ -350,8 +402,7 @@ theorem tsum_transpose_mul (W : WilsonSystem φ) (hφ : φ ≠ 0) {g : Rd d → 
     (hb : lpNorm ∞ b < ∞) (γ : W.Γ) :
     ∑' a, W.transposeMatrix g Λ a γ * b a =
       conj (modPairing φ (synthesisOp g Λ fun a ↦ conj (b a)) (W.w γ)) := by
-  have hb' : lpNorm ∞ (fun a ↦ conj (b a)) < ∞ := by
-    rwa [lpNorm_congr_norm ∞ fun a ↦ RCLike.norm_conj (b a)]
+  have hb' : lpNorm ∞ (fun a ↦ conj (b a)) < ∞ := by rwa [lpNorm_conj]
   rw [(W.coeff_synthesisOp hφ hg hΛ hb').2, Complex.conj_tsum]
   refine tsum_congr fun a ↦ ?_
   simp only [map_mul, RCLike.conj_conj, ← integral_conj, matrix, transposeMatrix]

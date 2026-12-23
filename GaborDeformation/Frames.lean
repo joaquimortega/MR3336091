@@ -22,6 +22,9 @@ Theorem 5.1, Remark 5.2, Corollary 5.3 with the corrected modulus of continuity,
   facts on it that are used here and in `Riesz` are in `GaborDeformation.WilsonMatrix`.
 * In (iii) ⇒ (iv) and (iv) ⇒ (iii) the matrix is `∫ π(a) g conj w_γ`, with columns bounded by the
   norm equivalence of the Wilson basis for `p = 1`.
+* (vi) ⇒ (iii) is by contradiction: normalized distributions with coefficients tending to `0` have,
+  after translation, a nonzero weak-star limit whose coefficients vanish on a weak limit of
+  translates of `Λ`.
 * NOTEBOOK: Theorem 1.3 needs that `Λ` is relatively separated (`theorem1_3_counterexample`).
 * NOTEBOOK: the modulus of continuity of Corollary 5.3 is corrected (`modulusM1`).
 -/
@@ -35,6 +38,12 @@ namespace GaborDeformation
 
 variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)}
 
+/-- The norm in `L^∞` of a continuous function is at most a bound of its moduli. -/
+private theorem eLpNorm_top_le_of_forall {F : Phase d → ℂ} (hF : Continuous F) {M : ℝ≥0∞}
+    (h : ∀ z, ‖F z‖ₑ ≤ M) : eLpNorm F ∞ ≤ M := by
+  rw [eLpNorm_exponent_top hF.aestronglyMeasurable]
+  exact essSup_le_of_ae_le _ (ae_of_all _ h)
+
 /-- A window of a `∞`-frame is not `0`. -/
 private theorem not_ae_eq_zero_of_isGaborPFrame (hφ : φ ≠ 0) {g : Rd d → ℂ} {Λ : Set (Phase d)}
     (h : IsGaborPFrame φ ∞ g Λ) : ¬ g =ᵐ[volume] 0 := by
@@ -44,8 +53,8 @@ private theorem not_ae_eq_zero_of_isGaborPFrame (hφ : φ ≠ 0) {g : Rd d → �
   have h1 : (lpNorm ∞ fun a : Λ ↦ modPairing φ f (tfShift (a : Phase d) g)) ≤ 0 := by
     refine lpNorm_top_le_iff.2 fun a ↦ ?_
     have h2 : tfShift (a : Phase d) g =ᵐ[volume] (0 : ℂ) • (0 : Rd d → ℂ) := by
-      refine (tfShift_congr h0 _).trans (Eventually.of_forall fun t ↦ ?_)
-      simp [tfShift]
+      rw [zero_smul]
+      exact tfShift_ae_eq_zero h0 _
     rw [modPairing_congr f h2, modPairing_smul_right]
     simp
   have h3 := (hlow f hf).trans h1
@@ -115,26 +124,19 @@ private theorem exists_mem_norm_sub_le_of_hole_le {δ : ℝ} (hδ : 0 < δ) {Γ 
 
 /-- The norm in `M¹` of `π(z) (g - π(u) g)` is at most the modulus of continuity. -/
 private theorem eLpNorm_stft_shift_sub_le {g : Rd d → ℂ} (hg : IsFeichtinger g) (z u : Phase d)
-    {δ : ℝ} (hu : ‖u‖ ≤ δ) (hh : MemLp (tfShift z g - tfShift z (tfShift u g)) 2) :
+    {δ : ℝ} (hu : ‖u‖ ≤ δ) :
     eLpNorm (stft g (tfShift z g - tfShift z (tfShift u g))) 1 ≤ modulusM1 g δ := by
-  set h : Rd d → ℂ := tfShift z g - tfShift z (tfShift u g) with hdef
-  have h4 : h = tfShift z (g - tfShift u g) := by
+  have h1 : tfShift z g - tfShift z (tfShift u g) =
+      tfShift z ((-1 : ℂ) • (tfShift u g - g)) := by
     funext t
-    simp only [hdef, tfShift, Pi.sub_apply]
+    simp only [tfShift, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     ring
-  have hsub' : MemLp (tfShift u g - g) 2 := (memLp_tfShift hg.1 u).sub hg.1
-  have hc : AEStronglyMeasurable (stft g (tfShift u g - g)) :=
-    (continuous_stft hg.1 hsub').aestronglyMeasurable
-  have h5 : (fun w ↦ ‖stft g h w‖) =
-      (fun w ↦ ‖stft g (tfShift u g - g) w‖) ∘ fun w ↦ w - z := by
-    funext w
-    have h6 : g - tfShift u g = (-1 : ℂ) • (tfShift u g - g) := by
-      rw [neg_one_smul, neg_sub]
-    rw [h4, norm_stft_tfShift, h6, stft_smul_right]
-    simp
-  have h7 : AEStronglyMeasurable (stft g h) := (continuous_stft hg.1 hh).aestronglyMeasurable
-  rw [← eLpNorm_norm _ h7, h5, eLpNorm_comp_measurePreserving hc.norm
-    (measurePreserving_sub_right volume z), eLpNorm_norm _ hc]
+  have h2 : MemLp (tfShift u g - g) 2 := (memLp_tfShift hg.1 u).sub hg.1
+  have h3 : stft g ((-1 : ℂ) • (tfShift u g - g)) = -stft g (tfShift u g - g) :=
+    funext fun w ↦ by
+      rw [stft_smul_right]
+      simp
+  rw [h1, eLpNorm_stft_tfShift 1 hg.1 (h2.const_smul _), h3, eLpNorm_neg]
   exact le_iSup₂ (f := fun (u : Phase d) (_ : ‖u‖ ≤ δ) ↦
     eLpNorm (stft g (tfShift u g - g)) 1) u hu
 
@@ -149,6 +151,74 @@ private theorem integral_norm_sq_eq_one {g : Rd d → ℂ} (hg : MemLp g 2)
     (integral_nonneg fun _ ↦ sq_nonneg _), Nat.cast_ofNat, inv_mul_cancel₀ two_ne_zero,
     Real.rpow_one] at h2
 
+/-- If `ω_δ(g) < 1`, a distribution of `M^∞` whose coefficients vanish on a closed set with holes
+of size at most `δ` is `0`. -/
+private theorem eq_zero_of_modStft_eq_zero_of_hole_le (hφ : φ ≠ 0) {g : Rd d → ℂ}
+    (hg : IsFeichtinger g) (hg2 : eLpNorm g 2 = 1) {δ : ℝ} (hδ : 0 < δ) (hω : modulusM1 g δ < 1)
+    {Γ : Set (Phase d)} (hρ : hole Γ ≤ ENNReal.ofReal δ) (hΓ : IsClosed Γ) {f : 𝓢'(Rd d, ℂ)}
+    (hf : MemMod φ ∞ f) (hvan : ∀ γ ∈ Γ, modStft φ g f γ = 0) : f = 0 := by
+  have hg0 : ¬ g =ᵐ[volume] 0 := fun h0 ↦ by
+    rw [eLpNorm_congr_ae h0, eLpNorm_zero] at hg2
+    exact zero_ne_one hg2
+  by_contra hf0
+  obtain ⟨C, -, hC⟩ := exists_eLpNorm_modStft_equiv hφ hg hg0
+  have hcont := continuous_modStft hf hg
+  set M := eLpNorm (modStft φ g f) ∞ with hM
+  have hMtop : M ≠ ∞ :=
+    ((hC ∞ le_top f hf).1.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)).ne
+  have hM0 : M ≠ 0 := fun h0 ↦ by
+    refine hf0 (eq_zero_of_modStft_eq_zero hφ hg hg0 hf fun z ↦ ?_)
+    have h1 := enorm_le_eLpNorm_top_of_continuous (μ := volume) hcont
+      hcont.aestronglyMeasurable z
+    rw [← hM, h0] at h1
+    simpa using h1
+  set ω := modulusM1 g δ
+  obtain ⟨z, hz⟩ : ∃ z, ω * M < ‖modStft φ g f z‖ₑ := by
+    by_contra hc
+    push Not at hc
+    have h1 : M ≤ ω * M := eLpNorm_top_le_of_forall hcont hc
+    have h2 := ENNReal.mul_lt_mul_left hM0 hMtop hω
+    rw [one_mul] at h2
+    exact h1.not_gt h2
+  obtain ⟨γ, hγ, hγz⟩ := exists_mem_norm_sub_le_of_hole_le hδ hρ hΓ z
+  set u : Phase d := γ - z with hu
+  set h : Rd d → ℂ := tfShift z g - tfShift z (tfShift u g) with hh
+  have hF2 : IsFeichtinger (tfShift z (tfShift u g)) := (hg.tfShift u).tfShift z
+  have hneg : -tfShift z (tfShift u g) = (-1 : ℂ) • tfShift z (tfShift u g) := by
+    rw [neg_one_smul]
+  have hhF : IsFeichtinger h := by
+    rw [hh, sub_eq_add_neg, hneg]
+    exact (hg.tfShift z).add (hF2.const_smul _)
+  have h1 : modPairing φ f (tfShift z (tfShift u g)) = 0 := by
+    have h2 : z + u = γ := by rw [hu]; abel
+    rw [tfShift_tfShift, h2, modPairing_smul_right]
+    exact mul_eq_zero_of_right _ (hvan γ hγ)
+  have h3 : modStft φ g f z = modPairing φ f h := by
+    have h4 : tfShift z g = h + tfShift z (tfShift u g) := (sub_add_cancel _ _).symm
+    change modPairing φ f (tfShift z g) = _
+    rw [h4, modPairing_add_right hf hhF hF2, h1, add_zero]
+  have hVh : eLpNorm (stft g h) 1 ≤ ω := eLpNorm_stft_shift_sub_le hg z u hγz
+  have hone := integral_norm_sq_eq_one hg.1 hg2
+  have h19 := modPairing_mul_eq_integral hφ hf hg hhF
+  rw [hone, Complex.ofReal_one, mul_one] at h19
+  have hfinal : ‖modStft φ g f z‖ₑ ≤ M * ω := by
+    rw [h3, h19]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+    have hm : AEMeasurable fun w ↦ ‖stft g h w‖ₑ :=
+      (continuous_stft hg.1 hhF.1).eNorm.aemeasurable
+    calc ∫⁻ w, ‖modStft φ g f w * conj (stft g h w)‖ₑ
+        ≤ ∫⁻ w, M * ‖stft g h w‖ₑ := by
+          refine lintegral_mono fun w ↦ ?_
+          rw [eNorm_mul, RCLike.eNorm_conj]
+          exact mul_le_mul_left (enorm_le_eLpNorm_top_of_continuous (μ := volume) hcont
+      hcont.aestronglyMeasurable w) _
+      _ = M * eLpNorm (stft g h) 1 := by
+          rw [lintegral_const_mul'' _ hm, eLpNorm_one_eq_lintegral_eNorm
+            (continuous_stft hg.1 hhF.1).aestronglyMeasurable]
+      _ ≤ M * ω := mul_le_mul_right hVh _
+  rw [mul_comm] at hfinal
+  exact hz.not_ge hfinal
+
 /-- (iii) ⇒ (iv) of Theorem 5.1. -/
 theorem surjective_synthesisOp_of_isGaborPFrame (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
     {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) (h : IsGaborPFrame φ ∞ g Λ) :
@@ -156,48 +226,34 @@ theorem surjective_synthesisOp_of_isGaborPFrame (hφ : φ ≠ 0) {g : Rd d → �
       ∃ c : Λ → ℂ, lpNorm 1 c ≤ C * modNorm φ 1 f ∧ synthesisOp g Λ c = f := by
   obtain ⟨W⟩ := nonempty_wilsonSystem (d := d) hφ
   obtain ⟨A, hA, hlow⟩ := h
-  set A' : ℝ≥0 := (min A 1).toNNReal with hA'
-  have htop : min A 1 ≠ ∞ := ((min_le_right _ _).trans_lt ENNReal.one_lt_top).ne
-  have hA'0 : 0 < A' := ENNReal.toNNReal_pos (lt_min hA one_pos).ne' htop
-  have hA'A : (A' : ℝ≥0∞) ≤ A := by
-    rw [hA', ENNReal.coe_toNNReal htop]
-    exact min_le_left _ _
-  set δ : ℝ≥0 := A' / W.C with hδ
-  have hδ0 : 0 < δ := div_pos hA'0 W.C_pos
   obtain ⟨M, hM⟩ := W.exists_tsum_matrix_le hφ hg Λ
-  refine ⟨2 * δ⁻¹ * W.C, fun f hf ↦ ?_⟩
-  obtain ⟨C₃, hC₃⟩ := exists_modNorm_le_of_le hφ
-  have hfinf : MemMod φ ∞ f :=
-    (hC₃ 1 ∞ le_rfl le_top f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
-  set b : W.Γ → ℂ := fun γ ↦ modPairing φ f (W.w γ) with hb
-  have hble : lpNorm 1 b ≤ W.C * modNorm φ 1 f := (W.equiv 1 le_rfl f hfinf).1
-  have hbfin : lpNorm 1 b < ∞ := hble.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
   have hlower : ∀ a : W.Γ → ℂ, lpNorm ∞ a < ∞ →
-      (δ : ℝ≥0∞) * lpNorm ∞ a ≤ lpNorm ∞ fun j ↦ ∑' i, W.matrix g Λ i j * a i := by
+      A * lpNorm ∞ a ≤ W.C * lpNorm ∞ fun j ↦ ∑' i, W.matrix g Λ i j * a i := by
     intro a ha
-    have ha' : lpNorm ∞ (fun γ ↦ conj (a γ)) < ∞ := by
-      rwa [lpNorm_congr_norm ∞ fun γ ↦ RCLike.norm_conj (a γ)]
+    have ha' : lpNorm ∞ (fun γ ↦ conj (a γ)) < ∞ := by rwa [lpNorm_conj]
     obtain ⟨-, hu, huc⟩ := W.synth ∞ le_top _ ha'
     set u := synthesis W.w fun γ ↦ conj (a γ)
     have h1 : lpNorm ∞ a ≤ W.C * modNorm φ ∞ u := by
       refine le_of_eq_of_le (lpNorm_congr_norm ∞ fun γ ↦ ?_) (W.equiv ∞ le_top u hu).1
       rw [huc, RCLike.norm_conj]
-    have h2 : (A' : ℝ≥0∞) * modNorm φ ∞ u ≤
-        lpNorm ∞ fun j ↦ ∑' i, W.matrix g Λ i j * a i := by
-      refine (mul_le_mul_left hA'A _).trans ((hlow u hu).trans_eq
-        (lpNorm_congr_norm ∞ fun j ↦ ?_))
+    have h2 : A * modNorm φ ∞ u ≤ lpNorm ∞ fun j ↦ ∑' i, W.matrix g Λ i j * a i := by
+      refine (hlow u hu).trans_eq (lpNorm_congr_norm ∞ fun j ↦ ?_)
       rw [W.tsum_matrix_mul hg Λ ha, RCLike.norm_conj]
-    refine le_trans ?_ h2
-    refine (mul_le_mul_right h1 _).trans_eq ?_
-    rw [← mul_assoc, ← ENNReal.coe_mul, hδ, div_mul_cancel₀ _ W.C_pos.ne']
-  obtain ⟨c, hc, hcb⟩ := exists_preimage_of_lower_bound hM hδ0 hlower hbfin
-  have hcfin : lpNorm 1 c < ∞ := hc.trans_lt (ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top (by norm_num) (ENNReal.inv_lt_top.2 (by exact_mod_cast hδ0))) hbfin)
-  have hcinf : lpNorm ∞ c < ∞ := (lpNorm_top_le le_rfl c).trans_lt hcfin
+    refine (mul_le_mul_right h1 _).trans ?_
+    rw [mul_left_comm]
+    exact mul_le_mul_right h2 _
+  obtain ⟨K, hK⟩ := exists_forall_preimage_of_lower_bound hM hA W.C_pos hlower
+  refine ⟨K * W.C, fun f hf ↦ ?_⟩
+  have hfinf : MemMod φ ∞ f := hf.of_le hφ le_rfl le_top
+  set b : W.Γ → ℂ := fun γ ↦ modPairing φ f (W.w γ) with hb
+  have hble : lpNorm 1 b ≤ W.C * modNorm φ 1 f := (W.equiv 1 le_rfl f hfinf).1
+  have hbfin : lpNorm 1 b < ∞ := hble.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
+  obtain ⟨c, hc, hcb⟩ := hK b hbfin
+  have hcinf : lpNorm ∞ c < ∞ := (lpNorm_top_le le_rfl c).trans_lt
+    (hc.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hbfin))
   refine ⟨c, ?_, ?_⟩
-  · refine hc.trans ((mul_le_mul_right hble _).trans_eq ?_)
-    rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_inv hδ0.ne', ENNReal.coe_ofNat]
-    ring
+  · rw [ENNReal.coe_mul, mul_assoc]
+    exact hc.trans (mul_le_mul_right hble _)
   · obtain ⟨hu, huc⟩ := W.coeff_synthesisOp hφ hg hΛ hcinf
     have h1 : (fun γ ↦ modPairing φ (synthesisOp g Λ c) (W.w γ)) = b :=
       funext fun γ ↦ (huc γ).trans (hcb γ)
@@ -234,9 +290,9 @@ theorem isGaborPFrame_of_surjective_synthesisOp (hφ : φ ≠ 0) {g : Rd d → �
     rw [W.tsum_matrix_mul hg Λ hafin, RCLike.norm_conj, h2, W.synthesis_coeff f hf]
   have h3 := hlow a hafin
   rw [h1, hnorm] at h3
-  refine le_trans ?_ h3
-  refine (mul_le_mul_right (W.equiv ∞ le_top f hf).2 _).trans_eq ?_
-  rw [← mul_assoc, ← ENNReal.coe_mul, div_mul_cancel₀ _ W.C_pos.ne']
+  refine coe_div_mul_le W.C_pos ((mul_le_mul_right (W.equiv ∞ le_top f hf).2 _).trans ?_)
+  rw [mul_left_comm]
+  exact mul_le_mul_right h3 _
 
 /-- (iv) ⇒ (v) of Theorem 5.1. -/
 theorem isGaborPFrame_of_mem_weakLimits (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
@@ -267,11 +323,8 @@ theorem isGaborPFrame_of_mem_weakLimits (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg 
   have hc₀ : lpNorm 1 c₀ < ∞ := (hS1 S hcS).trans_lt ENNReal.coe_lt_top
   have hc₀inf : lpNorm ∞ c₀ < ∞ := (lpNorm_top_le le_rfl c₀).trans_lt hc₀
   refine ⟨c₀, hc₀, ?_⟩
-  obtain ⟨C₃, hC₃⟩ := exists_modNorm_le_of_le hφ
-  have hfinf : MemMod φ ∞ f :=
-    (hC₃ 1 ∞ le_rfl le_top f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
-  obtain ⟨W⟩ := nonempty_wilsonSystem (d := d) hφ
-  have huinf := (W.coeff_synthesisOp hφ hg hΓsep hc₀inf).1
+  have hfinf : MemMod φ ∞ f := hf.of_le hφ le_rfl le_top
+  have huinf := memMod_synthesisOp hφ hg hΓsep hc₀inf
   set u := synthesisOp g Γ c₀ with hu
   have key : ∀ y, modPairing φ f (tfShift y g) = modPairing φ u (tfShift y g) := by
     intro y
@@ -292,42 +345,34 @@ theorem isGaborPFrame_of_mem_weakLimits (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg 
     rw [(modPairing_sub_left hfinf huinf (hg.tfShift y)).2, key, sub_self]
   exact (sub_eq_zero.1 h0).symm
 
-/-- (vi) ⇒ (iii) of Theorem 5.1. -/
-theorem isGaborPFrame_of_injOn (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
-    {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ)
-    (h : ∀ Γ ∈ weakLimits Λ, InjOn (analysisOp φ g Γ) {f | MemMod φ ∞ f}) :
-    IsGaborPFrame φ ∞ g Λ := by
-  by_contra hfr
-  have hex : ∀ n : ℕ, ∃ f : 𝓢'(Rd d, ℂ), MemMod φ ∞ f ∧ modNorm φ ∞ f = 1 ∧
-      ∀ a : Λ, ‖modStft φ g f a‖ₑ ≤ (n : ℝ≥0∞)⁻¹ := by
-    intro n
-    by_contra hn
-    refine hfr ⟨(n : ℝ≥0∞)⁻¹, ENNReal.inv_pos.2 (ENNReal.natCast_ne_top n), fun f hf ↦ ?_⟩
-    by_cases h0 : modNorm φ ∞ f = 0
-    · simp [h0]
-    by_contra hlt
-    rw [not_le] at hlt
-    have htop : modNorm φ ∞ f ≠ ∞ := hf.ne
-    set t : ℂ := (((modNorm φ ∞ f).toReal⁻¹ : ℝ) : ℂ) with ht
-    have htn : ‖t‖ₑ = (modNorm φ ∞ f)⁻¹ := by
-      rw [← ofReal_norm, ht, Complex.norm_real, Real.norm_of_nonneg
-        (inv_nonneg.2 ENNReal.toReal_nonneg), ENNReal.ofReal_inv_of_pos
-        (ENNReal.toReal_pos h0 htop), ENNReal.ofReal_toReal htop]
-    have h1 : modNorm φ ∞ (t • f) = 1 := by
-      rw [modNorm_smul, htn, ENNReal.inv_mul_cancel h0 htop]
-    refine hn ⟨t • f, by rw [MemMod, h1]; exact ENNReal.one_lt_top, h1, fun a ↦ ?_⟩
-    have h2 : ‖modStft φ g f a‖ₑ ≤ (n : ℝ≥0∞)⁻¹ * modNorm φ ∞ f :=
-      (enorm_le_lpNorm_top (analysisOp φ g Λ f) a).trans hlt.le
-    change ‖modPairing φ (t • f) _‖ₑ ≤ _
-    rw [modPairing_smul_left, eNorm_mul, htn]
-    refine (mul_le_mul_right h2 _).trans_eq ?_
-    rw [mul_left_comm, ENNReal.inv_mul_cancel h0 htop, mul_one]
-  choose f _ hf1 hfa using hex
+/-- If `G(g, Λ)` is not a `∞`-frame, then there are distributions of norm `1` in `M^∞` whose
+coefficients are arbitrarily small. -/
+private theorem exists_modNorm_eq_one_of_not_isGaborPFrame {g : Rd d → ℂ} {Λ : Set (Phase d)}
+    (hfr : ¬ IsGaborPFrame φ ∞ g Λ) (n : ℕ) :
+    ∃ f : 𝓢'(Rd d, ℂ), modNorm φ ∞ f = 1 ∧ ∀ a : Λ, ‖modStft φ g f a‖ₑ ≤ (n : ℝ≥0∞)⁻¹ := by
+  by_contra hn
+  refine hfr ⟨(n : ℝ≥0∞)⁻¹, ENNReal.inv_pos.2 (ENNReal.natCast_ne_top n), fun f hf ↦ ?_⟩
+  by_contra hlt
+  obtain ⟨t, ht, htn⟩ := exists_enorm_mul_eq_one_and_le hf.ne hlt
+  refine hn ⟨t • f, by rw [modNorm_smul, ht], fun a ↦ ?_⟩
+  change ‖modPairing φ (t • f) _‖ₑ ≤ _
+  rw [modPairing_smul_left, eNorm_mul]
+  exact (mul_le_mul_right (enorm_le_lpNorm_top (analysisOp φ g Λ f) a) _).trans htn
+
+/-- A limit of translates of distributions of norm `1` in `M^∞` with coefficients tending to `0`
+on `Λ` is a nonzero distribution whose coefficients vanish on a weak limit of translates of
+`Λ`. -/
+private theorem exists_mem_weakLimits_modStft_eq_zero (hφ : φ ≠ 0) {g : Rd d → ℂ}
+    (hg : IsFeichtinger g) {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ)
+    {f : ℕ → 𝓢'(Rd d, ℂ)} (hf1 : ∀ n, modNorm φ ∞ (f n) = 1)
+    (hfa : ∀ (n : ℕ) (a : Λ), ‖modStft φ g (f n) a‖ₑ ≤ (n : ℝ≥0∞)⁻¹) :
+    ∃ Γ ∈ weakLimits Λ, ∃ h₀ : 𝓢'(Rd d, ℂ), MemMod φ ∞ h₀ ∧ h₀ ≠ 0 ∧
+      ∀ γ : Γ, modStft φ g h₀ γ = 0 := by
   have hz : ∀ n, ∃ z, (2 : ℝ≥0∞)⁻¹ < ‖distStft φ (f n) z‖ₑ := by
     intro n
     by_contra hc
     push Not at hc
-    have h1 := eLpNorm_top_le (continuous_distStft φ (f n)) hc
+    have h1 := eLpNorm_top_le_of_forall (continuous_distStft φ (f n)) hc
     have h2 : eLpNorm (distStft φ (f n)) ∞ volume = 1 := hf1 n
     rw [h2] at h1
     exact h1.not_gt (ENNReal.inv_lt_one.2 ENNReal.one_lt_two)
@@ -382,11 +427,20 @@ theorem isGaborPFrame_of_injOn (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeich
       exact_mod_cast hmono.id_le n
     have h4 := le_of_tendsto_of_tendsto h1 ENNReal.tendsto_inv_nat_nhds_zero h2
     simpa using h4
-  refine hne (h Γ hΓ hh₀mem (x₂ := 0) ?_ ?_)
-  · simp [MemMod, modNorm, show distStft φ (0 : 𝓢'(Rd d, ℂ)) = 0 from
-      funext fun _ ↦ by simp [distStft]]
-  · funext γ
-    change modStft φ g h₀ γ = modPairing φ 0 _
+  exact ⟨Γ, hΓ, h₀, hh₀mem, hne, hzero⟩
+
+/-- (vi) ⇒ (iii) of Theorem 5.1. -/
+theorem isGaborPFrame_of_injOn (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
+    {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ)
+    (h : ∀ Γ ∈ weakLimits Λ, InjOn (analysisOp φ g Γ) {f | MemMod φ ∞ f}) :
+    IsGaborPFrame φ ∞ g Λ := by
+  by_contra hfr
+  choose f hf1 hfa using exists_modNorm_eq_one_of_not_isGaborPFrame hfr
+  obtain ⟨Γ, hΓ, h₀, hh₀, hne, hzero⟩ :=
+    exists_mem_weakLimits_modStft_eq_zero hφ hg hΛ hf1 hfa
+  refine hne (h Γ hΓ hh₀ (x₂ := 0) ?_ (funext fun γ ↦ ?_))
+  · simp [MemMod, modNorm_zero]
+  · change modStft φ g h₀ γ = modPairing φ 0 _
     rw [hzero, modPairing_zero_left]
 
 /-- **Theorem 5.1.** Condition (ii) is stated twice, for some `p` and for all `p`. -/
@@ -487,9 +541,6 @@ theorem corollary5_3 {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg2 : eLpNorm g 
     (hδ : 0 < δ) (hω : modulusM1 g δ < 1) {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ)
     (hρ : hole Λ ≤ ENNReal.ofReal δ) : IsGaborFrame g Λ := by
   obtain ⟨φ, hφ, -⟩ := exists_schwartz_eLpNorm_two_eq_one d
-  have hg0 : ¬ g =ᵐ[volume] 0 := fun h0 ↦ by
-    rw [eLpNorm_congr_ae h0, eLpNorm_zero] at hg2
-    exact zero_ne_one hg2
   by_contra hfr
   have h7 : ¬ ∀ Γ ∈ weakLimits Λ, InjOn (analysisOp φ g Γ) {f | MemMod φ ∞ f} := fun h ↦
     hfr ((theorem1_3 hφ hg hΛ).2 h)
@@ -504,65 +555,8 @@ theorem corollary5_3 {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg2 : eLpNorm g 
     change modPairing φ (f₁ - f₂) (tfShift γ g) = 0
     rw [(modPairing_sub_left hf₁ hf₂ (hg.tfShift γ)).2, sub_eq_zero]
     exact congrFun heq ⟨γ, hγ⟩
-  have hf0 : f ≠ 0 := sub_ne_zero.2 hne
-  have hρΓ : hole Γ ≤ ENNReal.ofReal δ := (hole_le_of_mem_weakLimits hΓ).trans hρ
   have hΓrel : IsRelativelySeparated Γ := (rel_le_of_mem_weakLimits hΓ).trans_lt hΛ
-  have hΓc : IsClosed Γ := hΓrel.isClosed
-  have hnear := exists_mem_norm_sub_le_of_hole_le hδ hρΓ hΓc
-  obtain ⟨C, -, hC⟩ := exists_eLpNorm_modStft_equiv hφ hg hg0
-  have hcont := continuous_modStft hf hg
-  set M := eLpNorm (modStft φ g f) ∞ with hM
-  have hMtop : M ≠ ∞ :=
-    ((hC ∞ le_top f hf).1.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)).ne
-  have hM0 : M ≠ 0 := fun h0 ↦ by
-    refine hf0 (eq_zero_of_modStft_eq_zero hφ hg hg0 hf fun z ↦ ?_)
-    have h1 := enorm_le_eLpNorm_top hcont z
-    rw [← hM, h0] at h1
-    simpa using h1
-  set ω := modulusM1 g δ
-  obtain ⟨z, hz⟩ : ∃ z, ω * M < ‖modStft φ g f z‖ₑ := by
-    by_contra hc
-    push Not at hc
-    have h1 : M ≤ ω * M := eLpNorm_top_le hcont hc
-    have h2 := ENNReal.mul_lt_mul_left hM0 hMtop hω
-    rw [one_mul] at h2
-    exact h1.not_gt h2
-  obtain ⟨γ, hγ, hγz⟩ := hnear z
-  set u : Phase d := γ - z with hu
-  set h : Rd d → ℂ := tfShift z g - tfShift z (tfShift u g) with hh
-  have hF2 : IsFeichtinger (tfShift z (tfShift u g)) := (hg.tfShift u).tfShift z
-  have hneg : -tfShift z (tfShift u g) = (-1 : ℂ) • tfShift z (tfShift u g) := by
-    rw [neg_one_smul]
-  have hhF : IsFeichtinger h := by
-    rw [hh, sub_eq_add_neg, hneg]
-    exact (hg.tfShift z).add (hF2.const_smul _)
-  have h1 : modPairing φ f (tfShift z (tfShift u g)) = 0 := by
-    have h2 : z + u = γ := by rw [hu]; abel
-    rw [tfShift_tfShift, h2, modPairing_smul_right]
-    exact mul_eq_zero_of_right _ (hvan γ hγ)
-  have h3 : modStft φ g f z = modPairing φ f h := by
-    have h4 : tfShift z g = h + tfShift z (tfShift u g) := (sub_add_cancel _ _).symm
-    change modPairing φ f (tfShift z g) = _
-    rw [h4, modPairing_add_right hf hhF hF2, h1, add_zero]
-  have hVh : eLpNorm (stft g h) 1 ≤ ω := eLpNorm_stft_shift_sub_le hg z u hγz hhF.1
-  have hone := integral_norm_sq_eq_one hg.1 hg2
-  have h19 := modPairing_mul_eq_integral hφ hf hg hhF
-  rw [hone, Complex.ofReal_one, mul_one] at h19
-  have hfinal : ‖modStft φ g f z‖ₑ ≤ M * ω := by
-    rw [h3, h19]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-    have hm : AEMeasurable fun w ↦ ‖stft g h w‖ₑ :=
-      (continuous_stft hg.1 hhF.1).eNorm.aemeasurable
-    calc ∫⁻ w, ‖modStft φ g f w * conj (stft g h w)‖ₑ
-        ≤ ∫⁻ w, M * ‖stft g h w‖ₑ := by
-          refine lintegral_mono fun w ↦ ?_
-          rw [eNorm_mul, RCLike.eNorm_conj]
-          exact mul_le_mul_left (enorm_le_eLpNorm_top hcont w) _
-      _ = M * eLpNorm (stft g h) 1 := by
-          rw [lintegral_const_mul'' _ hm, eLpNorm_one_eq_lintegral_eNorm
-            (continuous_stft hg.1 hhF.1).aestronglyMeasurable]
-      _ ≤ M * ω := mul_le_mul_right hVh _
-  rw [mul_comm] at hfinal
-  exact hz.not_ge hfinal
+  exact sub_ne_zero.2 hne (eq_zero_of_modStft_eq_zero_of_hole_le hφ hg hg2 hδ hω
+    ((hole_le_of_mem_weakLimits hΓ).trans hρ) hΓrel.isClosed hf hvan)
 
 end GaborDeformation

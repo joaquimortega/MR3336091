@@ -106,26 +106,16 @@ private theorem synthesisOp_eq_zero_of_window {g : Rd d → ℂ} (hg : g =ᵐ[vo
     (Λ : Set (Phase d)) (c : Λ → ℂ) : synthesisOp g Λ c = 0 := by
   refine IsSynthesis.eq_synthesis fun ψ ↦ ?_
   have h : ∀ a : Λ, c a * ∫ t, tfShift (a : Phase d) g t * ψ t = 0 := fun a ↦ by
-    have h0 : tfShift (a : Phase d) g =ᵐ[volume] 0 := by
-      refine (tfShift_congr hg _).trans (Eventually.of_forall fun t ↦ ?_)
-      simp [tfShift]
+    have h0 := tfShift_ae_eq_zero hg (a : Phase d)
     rw [integral_eq_zero_of_ae (h0.mono fun t ht ↦ by simp [ht]), mul_zero]
   simp [h, hasSum_zero]
-
-/-- The synthesis of bounded coefficients is in `M^∞`. -/
-private theorem memMod_synthesisOp (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
-    {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) {c : Λ → ℂ} (hc : lpNorm ∞ c < ∞) :
-    MemMod φ ∞ (synthesisOp g Λ c) := by
-  obtain ⟨Φ, N, hF⟩ := exists_isLocalizedFamily_of_isRelativelySeparated φ hg hΛ
-  obtain ⟨C, hC⟩ := exists_modNorm_synthesis_le hφ hF.norm_lt_top N Unit
-  exact (hC hF ∞ le_top c hc).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hc)
 
 /-- If the norm of `M^∞` tends to `0`, then so do the pairings with a function of `M¹`. -/
 private theorem tendsto_modPairing_zero (hφ : φ ≠ 0) {h : Rd d → ℂ} (hh : IsFeichtinger h)
     {f : ℕ → 𝓢'(Rd d, ℂ)} (hf : Tendsto (fun n ↦ modNorm φ ∞ (f n)) atTop (𝓝 0)) :
     Tendsto (fun n ↦ modPairing φ (f n) h) atTop (𝓝 0) := by
   have hI0 : ENNReal.ofReal (∫ t, ‖φ t‖ ^ 2) ≠ 0 := by
-    simpa using integral_norm_sq_schwartz_pos hφ
+    simpa using integral_norm_sq_pos_of_ne_zero hφ
   have hfin : eLpNorm (stft φ h) 1 ≠ ∞ :=
     (memLp_one_iff_integrable.2 ((isFeichtinger_iff hφ hh.1).1 hh)).eLpNorm_lt_top.ne
   have h1 : Tendsto (fun n ↦ modNorm φ ∞ (f n) * eLpNorm (stft φ h) 1 /
@@ -147,12 +137,11 @@ private theorem not_ae_eq_zero_of_isGaborPRiesz {g : Rd d → ℂ} {Λ : Set (Ph
   obtain ⟨A, hA, hlow⟩ := h
   have h1 : lpNorm ∞ (fun _ : Λ ↦ (1 : ℂ)) = 1 := by
     have : Nonempty Λ := ⟨a⟩
-    simp [lpNorm]
+    simp [lpNorm_top_eq_iSup]
   have h2 := hlow (fun _ ↦ 1) (h1.trans_lt ENNReal.one_lt_top)
   have h3 : synthesis (fun a : Λ ↦ tfShift (a : Phase d) g) (fun _ ↦ 1) = 0 :=
     synthesisOp_eq_zero_of_window h0 Λ _
-  have h4 : distStft φ (0 : 𝓢'(Rd d, ℂ)) = 0 := funext fun _ ↦ by simp [distStft]
-  rw [h1, h3, mul_one, modNorm, h4, eLpNorm_zero, nonpos_iff_eq_zero] at h2
+  rw [h1, h3, mul_one, modNorm_zero, nonpos_iff_eq_zero] at h2
   exact hA.ne' h2
 
 /-- A Riesz bound implies that the synthesis operator is one-to-one. -/
@@ -169,8 +158,7 @@ private theorem injOn_synthesisOp_of_isGaborPRiesz (hφ : φ ≠ 0) {g : Rd d �
   have h2 : synthesis (fun a : Λ ↦ tfShift (a : Phase d) g) (c₁ - c₂) = 0 := by
     rw [hF.synthesis_sub hφ hc₁ hc₂]
     exact sub_eq_zero.2 heq
-  have h3 : distStft φ (0 : 𝓢'(Rd d, ℂ)) = 0 := funext fun _ ↦ by simp [distStft]
-  rw [h2, modNorm, h3, eLpNorm_zero, nonpos_iff_eq_zero, mul_eq_zero] at h1
+  rw [h2, modNorm_zero, nonpos_iff_eq_zero, mul_eq_zero] at h1
   have h4 := h1.resolve_left hA.ne'
   funext i
   have h5 := (enorm_le_lpNorm_top (c₁ - c₂) i).trans h4.le
@@ -187,12 +175,7 @@ private theorem exists_dual_translate {g : Rd d → ℂ} {Λ : Set (Phase d)} {C
   classical
   obtain ⟨a, ha, rfl⟩ := hx
   set c : Λ → ℂ := Pi.single ⟨a, ha⟩ 1 with hc
-  have hc1 : lpNorm 1 c = 1 := by
-    have h1 : ∀ b : Λ, b ≠ ⟨a, ha⟩ → ‖c b‖ₑ = 0 := fun b hb ↦ by simp [hc, hb]
-    simp only [lpNorm, ENNReal.one_ne_top, ite_false, ENNReal.toReal_one, ENNReal.rpow_one,
-      div_one]
-    rw [tsum_eq_single _ h1]
-    simp [hc]
+  have hc1 : lpNorm 1 c = 1 := lpNorm_one_single _
   obtain ⟨f, hf, hfc⟩ := hC c (hc1.trans_lt ENNReal.one_lt_top)
   rw [hc1, mul_one] at hf
   have hval : ∀ b : Λ, modStft φ g f b = c b := fun b ↦ congrFun hfc b
@@ -217,18 +200,6 @@ private theorem exists_dual_translate {g : Rd d → ℂ} {Λ : Set (Phase d)} {C
       rw [add_sub_cancel_right]
       exact (hval ⟨b, hb⟩).trans (by simp [hc, hba])
     rw [hsmul, modStft_distShift, h1, mul_zero, mul_zero]
-
-/-- `V_g u` of a distribution represented by a function of `L²`. -/
-private theorem modStft_eq_integral (hφ : φ ≠ 0) {u : 𝓢'(Rd d, ℂ)} {k g : Rd d → ℂ}
-    (hu : IsRepresentedBy u k) (hk : MemLp k 2) (hg : IsFeichtinger g) (y : Phase d) :
-    modStft φ g u y = ∫ t, k t * conj (tfShift y g t) :=
-  hu.modPairing_eq hφ hk (hg.tfShift y).1
-
-/-- The norm of `M¹` of a represented distribution. -/
-private theorem modNorm_one_eq {u : 𝓢'(Rd d, ℂ)} {k : Rd d → ℂ} (hu : IsRepresentedBy u k) :
-    modNorm φ 1 u = eLpNorm (stft φ k) 1 := by
-  have h : distStft φ u = stft φ k := funext hu.distStft_eq
-  rw [modNorm, h]
 
 /-- The pairing of a synthesis with a function that interpolates a point of the set. -/
 private theorem modPairing_synthesisOp_eq_apply (hφ : φ ≠ 0) {g : Rd d → ℂ}
@@ -294,6 +265,46 @@ private theorem exists_dual_of_mem_weakLimit (hφ : φ ≠ 0) {g : Rd d → ℂ}
     with n hn hne'
   exact (hu0 (k n) _ hn hne').symm
 
+/-- A limit of sequences on uniformly separated sets whose values at `0` are bounded below is not
+the zero sequence. -/
+private theorem ne_zero_of_tendsto_of_le_norm_apply_zero {δ : ℝ≥0∞} (hδ : 0 < δ)
+    {Λ : ℕ → Set (Phase d)} (hΛ : ∀ n, δ ≤ sep (Λ n)) (h0 : ∀ n, (0 : Phase d) ∈ Λ n)
+    {c : (n : ℕ) → Λ n → ℂ} {ε : ℝ} (hε : 0 < ε)
+    (hc : ∀ n, ε ≤ ‖c n ⟨0, h0 n⟩‖) {Γ : Set (Phase d)} {c₀ : Γ → ℂ}
+    (hlim : ∀ ϕ : Phase d → ℂ, IsAmalgamTest ϕ →
+      Tendsto (fun n ↦ ∑' b : Λ n, c n b * ϕ b) atTop (𝓝 (∑' b : Γ, c₀ b * ϕ b))) :
+    c₀ ≠ 0 := by
+  obtain ⟨ϕ, hϕ, hϕsum⟩ := exists_amalgamTest_eval_zero (d := d) hδ
+  have h1 : ε ≤ ‖∑' b : Γ, c₀ b * ϕ b‖ := by
+    refine ge_of_tendsto' (hlim ϕ hϕ).norm fun n ↦ ?_
+    rw [hϕsum _ (hΛ n) (h0 n) (c n)]
+    exact hc n
+  intro h
+  simp only [h, Pi.zero_apply, zero_mul, tsum_zero, norm_zero] at h1
+  exact hε.not_ge h1
+
+/-- If the syntheses of bounded sequences `c n` on the sets `Λ n` tend to `0` in `M^∞`, then the
+synthesis of a limit of the sequences `c n` is `0`. -/
+private theorem synthesisOp_eq_zero_of_tendsto (hφ : φ ≠ 0) {g : Rd d → ℂ}
+    (hg : IsFeichtinger g) {Λ : ℕ → Set (Phase d)} (hΛ : ∀ n, IsRelativelySeparated (Λ n))
+    {c : (n : ℕ) → Λ n → ℂ} (hc : ∀ n, lpNorm ∞ (c n) = 1) {Γ : Set (Phase d)}
+    (hΓ : IsRelativelySeparated Γ) {c₀ : Γ → ℂ} (hc₀ : lpNorm ∞ c₀ < ∞)
+    (hlim : ∀ ϕ : Phase d → ℂ, IsAmalgamTest ϕ →
+      Tendsto (fun n ↦ ∑' b : Λ n, c n b * ϕ b) atTop (𝓝 (∑' b : Γ, c₀ b * ϕ b)))
+    (h : Tendsto (fun n ↦ modNorm φ ∞ (synthesisOp g (Λ n) (c n))) atTop (𝓝 0)) :
+    synthesisOp g Γ c₀ = 0 := by
+  by_cases hg0 : g =ᵐ[volume] 0
+  · exact synthesisOp_eq_zero_of_window hg0 Γ c₀
+  refine eq_zero_of_modStft_eq_zero hφ hg hg0 (memMod_synthesisOp hφ hg hΓ hc₀) fun y ↦ ?_
+  change modPairing φ _ (tfShift y g) = 0
+  rw [modPairing_synthesisOp_tfShift hφ hg hΓ hc₀]
+  refine tendsto_nhds_unique (hlim _ (isAmalgamTest_conj_stft hg y)) ?_
+  have h2 : ∀ n, ∑' b : Λ n, c n b * conj (stft g (tfShift y g) b) =
+      modPairing φ (synthesisOp g (Λ n) (c n)) (tfShift y g) := fun n ↦
+    (modPairing_synthesisOp_tfShift hφ hg (hΛ n) ((hc n).trans_lt ENNReal.one_lt_top) y).symm
+  simp only [h2]
+  exact tendsto_modPairing_zero hφ (hg.tfShift y) h
+
 /-- **Lemma 5.6.** -/
 theorem lemma5_6 (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) {Λ : ℕ → Set (Phase d)}
     (hΛ : 0 < ⨅ n, sep (Λ n)) {c : (n : ℕ) → Λ n → ℂ} (hc : ∀ n, lpNorm ∞ (c n) = 1)
@@ -309,7 +320,7 @@ theorem lemma5_6 (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) {Λ 
     have h1 : (2 : ℝ≥0∞)⁻¹ < lpNorm ∞ (c n) := by
       rw [hc n]
       exact ENNReal.inv_lt_one.2 ENNReal.one_lt_two
-    rw [lpNorm, ite_eq_left rfl] at h1
+    rw [lpNorm_top_eq_iSup] at h1
     exact lt_iSup_iff.1 h1
   choose a ha using hex
   set Λ' : ℕ → Set (Phase d) := fun n ↦ (fun b ↦ b + -(a n : Phase d)) '' Λ n with hΛ'
@@ -332,48 +343,24 @@ theorem lemma5_6 (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) {Λ 
     refine hΛ.trans_le (le_sep_of_weakConv hconvk fun j ↦ ?_)
     rw [hΛ']
     exact (iInf_le _ (k j)).trans_eq (sep_image_add_right _ _).symm
-  have hne : c₀ ≠ 0 := by
-    have hc'half : ∀ n (h0 : (0 : Phase d) ∈ Λ' n), (2 : ℝ)⁻¹ ≤ ‖c' n ⟨0, h0⟩‖ := by
-      intro n h0
-      have h1 : ‖c' n ⟨0, h0⟩‖ = ‖c n (a n)‖ := by
-        simp only [hc'def, twist, norm_mul, Complex.norm_exp]
-        have : (⟨0 - -(a n : Phase d), by simp⟩ : Λ n) = a n := Subtype.ext (by simp)
-        simp
-      have h2 := (ha n).le
-      rw [← ofReal_norm, show (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal 2⁻¹ by
-        rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]] at h2
-      rw [h1]
-      exact (ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)).1 h2
-    have h0mem : ∀ n, (0 : Phase d) ∈ Λ' n := fun n ↦ ⟨a n, (a n).property, add_neg_cancel _⟩
-    have hsepΛ' : ∀ n, (⨅ m, sep (Λ m)) ≤ sep (Λ' n) := fun n ↦
-      (iInf_le _ n).trans_eq (sep_image_add_right _ _).symm
-    obtain ⟨ϕ, hϕ, hϕsum⟩ := exists_amalgamTest_eval_zero (d := d) hΛ
-    have h1 := hlim ϕ hϕ
-    have h2 : (2 : ℝ)⁻¹ ≤ ‖∑' b : Γ, c₀ b * ϕ b‖ := by
-      refine ge_of_tendsto' h1.norm fun n ↦ ?_
-      rw [hϕsum _ (hsepΛ' (k n)) (h0mem (k n)) (c' (k n))]
-      exact hc'half (k n) (h0mem (k n))
-    intro h0
-    simp [h0] at h2
-    linarith
+  have hsepΛ' : ∀ n, (⨅ m, sep (Λ m)) ≤ sep (Λ' n) := fun n ↦
+    (iInf_le _ n).trans_eq (sep_image_add_right _ _).symm
+  have h0mem : ∀ n, (0 : Phase d) ∈ Λ' n := fun n ↦ ⟨a n, (a n).property, add_neg_cancel _⟩
+  have hc'half : ∀ n, (2 : ℝ)⁻¹ ≤ ‖c' n ⟨0, h0mem n⟩‖ := by
+    intro n
+    have h1 : ‖c' n ⟨0, h0mem n⟩‖ = ‖c n (a n)‖ := by
+      simp only [hc'def, twist, norm_mul, Complex.norm_exp]
+      simp
+    have h2 := (ha n).le
+    rw [← ofReal_norm, show (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal 2⁻¹ by
+      rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]] at h2
+    rw [h1]
+    exact (ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)).1 h2
+  have hne : c₀ ≠ 0 := ne_zero_of_tendsto_of_le_norm_apply_zero hΛ (fun n ↦ hsepΛ' (k n))
+    (fun n ↦ h0mem (k n)) (inv_pos.2 two_pos) (fun n ↦ hc'half (k n)) hlim
   refine ⟨k, fun j ↦ a (k j), Γ, c₀, hkmono, hΓsep, himage ▸ hconvk, hne, hc₀, ?_⟩
-  have hΓrel' : IsRelativelySeparated Γ := hΓrel
-  by_cases hg0 : g =ᵐ[volume] 0
-  · exact synthesisOp_eq_zero_of_window hg0 Γ c₀
-  have huinf := (memMod_synthesisOp hφ hg hΓrel' hc₀)
-  refine eq_zero_of_modStft_eq_zero hφ hg hg0 huinf fun y ↦ ?_
-  change modPairing φ _ (tfShift y g) = 0
-  rw [modPairing_synthesisOp_tfShift hφ hg hΓrel' hc₀]
-  have h1 := hlim _ (isAmalgamTest_conj_stft hg y)
-  refine tendsto_nhds_unique h1 ?_
-  have h2 : ∀ n, ∑' b : Λ' (k n), c' (k n) b * conj (stft g (tfShift y g) b) =
-      modPairing φ (synthesisOp g (Λ' (k n)) (c' (k n))) (tfShift y g) := fun n ↦
-    (modPairing_synthesisOp_tfShift hφ hg (hrelS' _)
-      ((hc'1 _).trans_lt ENNReal.one_lt_top) y).symm
-  change Tendsto (fun n ↦ ∑' b : Λ' (k n), c' (k n) b * conj (stft g (tfShift y g) b))
-    atTop (𝓝 0)
-  simp only [h2]
-  refine tendsto_modPairing_zero hφ (hg.tfShift y) ?_
+  refine synthesisOp_eq_zero_of_tendsto hφ hg (fun n ↦ hrelS' (k n))
+    (fun n ↦ hc'1 (k n)) hΓrel hc₀ hlim ?_
   have h3 : ∀ n, modNorm φ ∞ (synthesisOp g (Λ' n) (c' n)) =
       modNorm φ ∞ (synthesisOp g (Λ n) (c n)) := fun n ↦ by
     have h4 : distShift (-(a n : Phase d)) (synthesisOp g (Λ n) (c n)) =
@@ -390,45 +377,31 @@ theorem surjective_analysisOp_of_isGaborPRiesz (hφ : φ ≠ 0) {g : Rd d → �
       ∃ f : 𝓢'(Rd d, ℂ), modNorm φ 1 f ≤ C * lpNorm 1 c ∧ analysisOp φ g Λ f = c := by
   obtain ⟨W⟩ := nonempty_wilsonSystem (d := d) hφ
   obtain ⟨A, hA, hlow⟩ := h
-  set A' : ℝ≥0 := (min A 1).toNNReal with hA'
-  have htop : min A 1 ≠ ∞ := ((min_le_right _ _).trans_lt ENNReal.one_lt_top).ne
-  have hA'0 : 0 < A' := ENNReal.toNNReal_pos (lt_min hA one_pos).ne' htop
-  have hA'A : (A' : ℝ≥0∞) ≤ A := by
-    rw [hA', ENNReal.coe_toNNReal htop]
-    exact min_le_left _ _
-  set δ : ℝ≥0 := A' / W.C
-  have hδ0 : 0 < δ := div_pos hA'0 W.C_pos
   obtain ⟨M, hM⟩ := W.exists_tsum_transpose_le hφ hg hΛ
-  have hlower : ∀ b : Λ → ℂ, lpNorm ∞ b < ∞ → (δ : ℝ≥0∞) * lpNorm ∞ b ≤
-      lpNorm ∞ fun γ ↦ ∑' a, W.transposeMatrix g Λ a γ * b a := by
+  have hlower : ∀ b : Λ → ℂ, lpNorm ∞ b < ∞ →
+      A * lpNorm ∞ b ≤ W.C * lpNorm ∞ fun γ ↦ ∑' a, W.transposeMatrix g Λ a γ * b a := by
     intro b hb
-    have hb' : lpNorm ∞ (fun a ↦ conj (b a)) < ∞ := by
-      rwa [lpNorm_congr_norm ∞ fun a ↦ RCLike.norm_conj (b a)]
+    have hb' : lpNorm ∞ (fun a ↦ conj (b a)) < ∞ := by rwa [lpNorm_conj]
     have h1 := hlow _ hb'
-    rw [lpNorm_congr_norm ∞ fun a ↦ RCLike.norm_conj (b a)] at h1
-    have huinf := memMod_synthesisOp hφ hg hΛ hb'
-    have h2 := (W.equiv ∞ le_top _ huinf).2
+    rw [lpNorm_conj] at h1
+    have h2 := (W.equiv ∞ le_top _ (memMod_synthesisOp hφ hg hΛ hb')).2
     have h3 : (lpNorm ∞ fun γ ↦ modPairing φ (synthesisOp g Λ fun a ↦ conj (b a)) (W.w γ)) =
         lpNorm ∞ fun γ ↦ ∑' a, W.transposeMatrix g Λ a γ * b a := by
       refine lpNorm_congr_norm ∞ fun γ ↦ ?_
       rw [W.tsum_transpose_mul hφ hg hΛ hb, RCLike.norm_conj]
     rw [h3] at h2
-    have h4 : (A' : ℝ≥0∞) * lpNorm ∞ b ≤
-        W.C * lpNorm ∞ fun γ ↦ ∑' a, W.transposeMatrix g Λ a γ * b a :=
-      (mul_le_mul_left hA'A _).trans (h1.trans h2)
-    exact coe_div_mul_le' W.C_pos h4
-  refine ⟨W.C * (2 * δ⁻¹), fun c hc ↦ ?_⟩
-  obtain ⟨e, he, hec⟩ := exists_preimage_of_lower_bound hM hδ0 hlower hc
-  have hefin : lpNorm 1 e < ∞ := he.trans_lt (ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top (by norm_num) (ENNReal.inv_lt_top.2 (by exact_mod_cast hδ0))) hc)
+    exact h1.trans h2
+  obtain ⟨K, hK⟩ := exists_forall_preimage_of_lower_bound hM hA W.C_pos hlower
+  refine ⟨W.C * K, fun c hc ↦ ?_⟩
+  obtain ⟨e, he, hec⟩ := hK c hc
+  have hefin : lpNorm 1 e < ∞ := he.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hc)
   have heinf : lpNorm ∞ e < ∞ := (lpNorm_top_le le_rfl e).trans_lt hefin
   obtain ⟨-, hfinf, hfc⟩ := W.synth 1 le_rfl e hefin
   refine ⟨synthesis W.w e, ?_, funext fun a ↦ ?_⟩
   · have h1 := (W.equiv 1 le_rfl _ hfinf).2
     rw [funext hfc] at h1
-    refine h1.trans ((mul_le_mul_right he _).trans_eq ?_)
-    rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_inv hδ0.ne', ENNReal.coe_ofNat]
-    ring
+    rw [ENNReal.coe_mul, mul_assoc]
+    exact h1.trans (mul_le_mul_right he _)
   · change modPairing φ _ (tfShift (a : Phase d) g) = c a
     rw [← hec a]
     exact W.modPairing_synthesis_eq_tsum heinf (hg.tfShift _)
@@ -440,13 +413,11 @@ theorem isGaborPRiesz_of_surjective_analysisOp (hφ : φ ≠ 0) {g : Rd d → �
       ∃ f : 𝓢'(Rd d, ℂ), MemMod φ 1 f ∧ analysisOp φ g Λ f = c) : IsGaborPRiesz φ ∞ g Λ := by
   obtain ⟨W⟩ := nonempty_wilsonSystem (d := d) hφ
   obtain ⟨M, hM⟩ := W.exists_tsum_transpose_le hφ hg hΛ
-  obtain ⟨C₃, hC₃⟩ := exists_modNorm_le_of_le hφ
   have hsurj : ∀ b : Λ → ℂ, lpNorm 1 b < ∞ → ∃ e : W.Γ → ℂ, lpNorm 1 e < ∞ ∧
       ∀ a, ∑' γ, W.transposeMatrix g Λ a γ * e γ = b a := by
     intro b hb
     obtain ⟨f, hf, hfb⟩ := h b hb
-    have hfinf : MemMod φ ∞ f :=
-      (hC₃ 1 ∞ le_rfl le_top f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
+    have hfinf : MemMod φ ∞ f := hf.of_le hφ le_rfl le_top
     have he : lpNorm 1 (fun γ ↦ modPairing φ f (W.w γ)) < ∞ :=
       (W.equiv 1 le_rfl f hfinf).1.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
     refine ⟨fun γ ↦ modPairing φ f (W.w γ), he, fun a ↦ ?_⟩
@@ -458,7 +429,7 @@ theorem isGaborPRiesz_of_surjective_analysisOp (hφ : φ ≠ 0) {g : Rd d → �
   obtain ⟨δ, hδ0, hlow⟩ := exists_lower_bound_of_surjective hM hsurj
   refine ⟨((δ / W.C : ℝ≥0) : ℝ≥0∞), by exact_mod_cast div_pos hδ0 W.C_pos, fun c hc ↦ ?_⟩
   set b : Λ → ℂ := fun a ↦ conj (c a)
-  have hnorm : lpNorm ∞ b = lpNorm ∞ c := lpNorm_congr_norm ∞ fun a ↦ RCLike.norm_conj _
+  have hnorm : lpNorm ∞ b = lpNorm ∞ c := lpNorm_conj ∞ c
   have hb : lpNorm ∞ b < ∞ := hnorm ▸ hc
   have h1 := hlow b hb
   have huinf := memMod_synthesisOp hφ hg hΛ hc
@@ -468,7 +439,7 @@ theorem isGaborPRiesz_of_surjective_analysisOp (hφ : φ ≠ 0) {g : Rd d → �
     have h3 : (fun a ↦ conj (b a)) = c := funext fun a ↦ RCLike.conj_conj _
     rw [W.tsum_transpose_mul hφ hg hΛ hb, RCLike.norm_conj, h3]
   rw [h2, hnorm] at h1
-  exact coe_div_mul_le' W.C_pos (h1.trans (W.equiv ∞ le_top _ huinf).1)
+  exact coe_div_mul_le W.C_pos (h1.trans (W.equiv ∞ le_top _ huinf).1)
 
 /-- (iv) ⇒ (v) of Theorem 5.4. -/
 theorem isGaborPRiesz_of_mem_weakLimits (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
@@ -478,7 +449,7 @@ theorem isGaborPRiesz_of_mem_weakLimits (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg 
   rcases Γ.eq_empty_or_nonempty with hΓ0 | ⟨lam₀, hlam₀⟩
   · have : IsEmpty Γ := by rw [hΓ0]; infer_instance
     refine ⟨1, one_pos, fun c _ ↦ ?_⟩
-    have h0 : lpNorm ∞ c = 0 := by simp [lpNorm]
+    have h0 : lpNorm ∞ c = 0 := by simp [lpNorm_top_eq_iSup]
     simp [h0]
   have hg0 : ¬ g =ᵐ[volume] 0 := by
     obtain ⟨z, hz⟩ := hΓ
@@ -488,22 +459,22 @@ theorem isGaborPRiesz_of_mem_weakLimits (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg 
   obtain ⟨C, hC⟩ := surjective_analysisOp_of_isGaborPRiesz hφ hg hΛ h
   set I : ℝ := ∫ t, ‖φ t‖ ^ 2
   have hI0 : ENNReal.ofReal I ≠ 0 := by
-    simpa using integral_norm_sq_schwartz_pos hφ
+    simpa using integral_norm_sq_pos_of_ne_zero hφ
   have hC1 : (C : ℝ≥0∞) + 1 ≠ 0 := by simp
   have hC2 : (C : ℝ≥0∞) + 1 ≠ ∞ := by simp
   refine ⟨ENNReal.ofReal I / (C + 1), ENNReal.div_pos hI0 hC2, fun c hc ↦ ?_⟩
   rw [← ENNReal.mul_div_right_comm, ENNReal.div_le_iff hC1 hC2]
   change _ ≤ modNorm φ ∞ (synthesisOp g Γ c) * _
-  rw [lpNorm, ite_eq_left rfl, ENNReal.mul_iSup]
+  rw [lpNorm_top_eq_iSup, ENNReal.mul_iSup]
   refine iSup_le fun lam ↦ ?_
   obtain ⟨u, k, hu, hk, hulam, hu0⟩ := exists_dual_of_mem_weakLimit hφ hg hg0 hC hΓ lam.property
   have hpair : modPairing φ (synthesisOp g Γ c) k = c lam :=
     modPairing_synthesisOp_eq_apply hφ hg hΓrel hc hk lam
-      (by rwa [← modStft_eq_integral hφ hk.2 hk.1.1 hg]) fun γ hγ ↦ by
-        rw [← modStft_eq_integral hφ hk.2 hk.1.1 hg]
+      (by rwa [← hk.2.modPairing_eq hφ hk.1.1 (hg.tfShift _).1]) fun γ hγ ↦ by
+        rw [← hk.2.modPairing_eq hφ hk.1.1 (hg.tfShift _).1]
         exact hu0 γ γ.property (Subtype.coe_injective.ne hγ)
   have h1 := enorm_modPairing_mul_le (φ := φ) (synthesisOp g Γ c) hk.1.1
-  rw [hpair, ← modNorm_one_eq hk.2, mul_comm] at h1
+  rw [hpair, ← hk.2.modNorm_eq, mul_comm] at h1
   exact h1.trans (mul_le_mul_right (hu.2.trans le_self_add) _)
 
 /-- (vi) ⇒ (iii) of Theorem 5.4. -/
@@ -519,26 +490,12 @@ theorem isGaborPRiesz_of_injOn (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeich
     intro n
     by_contra hn
     refine hfr ⟨(n : ℝ≥0∞)⁻¹, ENNReal.inv_pos.2 (ENNReal.natCast_ne_top n), fun c hc ↦ ?_⟩
-    by_cases h0 : lpNorm ∞ c = 0
-    · simp [h0]
     by_contra hlt
-    rw [not_le] at hlt
-    have htop : lpNorm ∞ c ≠ ∞ := hc.ne
-    set t : ℂ := (((lpNorm ∞ c).toReal⁻¹ : ℝ) : ℂ) with ht
-    have htn : ‖t‖ₑ = (lpNorm ∞ c)⁻¹ := by
-      rw [← ofReal_norm, ht, Complex.norm_real, Real.norm_of_nonneg
-        (inv_nonneg.2 ENNReal.toReal_nonneg), ENNReal.ofReal_inv_of_pos
-        (ENNReal.toReal_pos h0 htop), ENNReal.ofReal_toReal htop]
-    have h1 : lpNorm ∞ (t • c) = 1 := by
-      simp only [lpNorm, ite_eq_left, Pi.smul_apply, smul_eq_mul, eNorm_mul]
-      rw [← ENNReal.mul_iSup, htn]
-      have h2 : (⨆ i, ‖c i‖ₑ) = lpNorm ∞ c := by rw [lpNorm, ite_eq_left rfl]
-      rw [h2, ENNReal.inv_mul_cancel h0 htop]
-    refine hn ⟨t • c, h1, ?_⟩
+    obtain ⟨t, ht, htn⟩ := exists_enorm_mul_eq_one_and_le hc.ne hlt
+    refine hn ⟨t • c, by rw [lpNorm_top_smul, ht], ?_⟩
     have h2 : synthesisOp g Λ (t • c) = t • synthesisOp g Λ c := hF.synthesis_smul hφ t hc
-    rw [h2, modNorm_smul, htn]
-    refine (mul_le_mul_right hlt.le _).trans_eq ?_
-    rw [mul_left_comm, ENNReal.inv_mul_cancel h0 htop, mul_one]
+    rw [h2, modNorm_smul]
+    exact htn
   choose c hc1 hcn using hex
   have hsep : 0 < ⨅ _ : ℕ, sep Λ := by rwa [iInf_const]
   obtain ⟨k, a, Γ, c₀, -, -, hconv, hc₀0, hc₀, hsyn⟩ := lemma5_6 hφ hg (Λ := fun _ ↦ Λ) hsep hc1
@@ -546,7 +503,7 @@ theorem isGaborPRiesz_of_injOn (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeich
       ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) hcn)
   have hΓ : Γ ∈ weakLimits Λ := ⟨fun j ↦ -(a j : Phase d), by
     simpa only [← sub_eq_add_neg] using hconv⟩
-  have h0 : lpNorm ∞ (0 : Γ → ℂ) < ∞ := by simp [lpNorm]
+  have h0 : lpNorm ∞ (0 : Γ → ℂ) < ∞ := by simp [lpNorm_top_eq_iSup]
   exact hc₀0 (h Γ hΓ hc₀ h0 (hsyn.trans (synthesisOp_zero g Γ).symm))
 
 /-- **Theorem 5.4.** Condition (ii) is stated twice, for some `p` and for all `p`. -/
