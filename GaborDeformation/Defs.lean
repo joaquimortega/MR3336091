@@ -13,8 +13,8 @@ public import Mathlib
 K. Gröchenig, J. Ortega-Cerdà, J. L. Romero, *Deformation of Gabor systems*, Adv. Math. **277**
 (2015), 388–425 (MR3336091).
 
-All the definitions that appear in the statements of the main theorems are here. They use only
-Mathlib.
+The definitions that appear in the statements of the main theorems are here, except `annularMap` of
+Example 7.4, which is in `Main.lean`. They use only Mathlib.
 
 ## Conventions
 
@@ -90,8 +90,8 @@ section Density
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasureSpace E]
 
-/-- The lower Beurling density `D⁻(Λ)`. The printed limit of minima is a limit inferior of
-infima. -/
+/-- The lower Beurling density `D⁻(Λ)`. The limit inferior is a limit, and the infimum is attained,
+so this is the printed definition. -/
 def lowerDensity (Λ : Set E) : ℝ≥0∞ :=
   liminf (fun R : ℝ ↦ ⨅ z : E, ((Λ ∩ ball z R).encard : ℝ≥0∞) / volume (ball (0 : E) R)) atTop
 

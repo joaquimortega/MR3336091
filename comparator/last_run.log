@@ -1,0 +1,53 @@
+Resolving dependencies
+Building GaborChallenge
+⚠ [18399/18401] Replayed GaborChallenge
+warning: GaborChallenge.lean:386:8: declaration uses `sorry`
+warning: GaborChallenge.lean:393:8: declaration uses `sorry`
+warning: GaborChallenge.lean:423:8: declaration uses `sorry`
+warning: GaborChallenge.lean:429:8: declaration uses `sorry`
+warning: GaborChallenge.lean:435:8: declaration uses `sorry`
+warning: GaborChallenge.lean:442:8: declaration uses `sorry`
+warning: GaborChallenge.lean:450:8: declaration uses `sorry`
+warning: GaborChallenge.lean:457:8: declaration uses `sorry`
+warning: GaborChallenge.lean:488:8: declaration uses `sorry`
+warning: GaborChallenge.lean:498:8: declaration uses `sorry`
+warning: GaborChallenge.lean:508:8: declaration uses `sorry`
+warning: GaborChallenge.lean:513:8: declaration uses `sorry`
+warning: GaborChallenge.lean:519:8: declaration uses `sorry`
+warning: GaborChallenge.lean:526:8: declaration uses `sorry`
+warning: GaborChallenge.lean:532:8: declaration uses `sorry`
+warning: GaborChallenge.lean:568:8: declaration uses `sorry`
+warning: GaborChallenge.lean:601:8: declaration uses `sorry`
+warning: GaborChallenge.lean:607:8: declaration uses `sorry`
+warning: GaborChallenge.lean:635:8: declaration uses `sorry`
+warning: GaborChallenge.lean:643:8: declaration uses `sorry`
+warning: GaborChallenge.lean:674:8: declaration uses `sorry`
+warning: GaborChallenge.lean:680:8: declaration uses `sorry`
+warning: GaborChallenge.lean:686:8: declaration uses `sorry`
+warning: GaborChallenge.lean:692:8: declaration uses `sorry`
+warning: GaborChallenge.lean:721:8: declaration uses `sorry`
+warning: GaborChallenge.lean:726:8: declaration uses `sorry`
+warning: GaborChallenge.lean:754:8: declaration uses `sorry`
+warning: GaborChallenge.lean:767:8: declaration uses `sorry`
+warning: GaborChallenge.lean:774:8: declaration uses `sorry`
+warning: GaborChallenge.lean:781:8: declaration uses `sorry`
+warning: GaborChallenge.lean:810:8: declaration uses `sorry`
+warning: GaborChallenge.lean:819:8: declaration uses `sorry`
+warning: GaborChallenge.lean:855:8: declaration uses `sorry`
+warning: GaborChallenge.lean:860:8: declaration uses `sorry`
+warning: GaborChallenge.lean:888:8: declaration uses `sorry`
+warning: GaborChallenge.lean:896:8: declaration uses `sorry`
+warning: GaborChallenge.lean:902:8: declaration uses `sorry`
+warning: GaborChallenge.lean:909:8: declaration uses `sorry`
+warning: GaborChallenge.lean:917:8: declaration uses `sorry`
+warning: GaborChallenge.lean:925:8: declaration uses `sorry`
+warning: GaborChallenge.lean:930:8: declaration uses `sorry`
+warning: GaborChallenge.lean:936:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, GaborDeformation.theorem1_1a, GaborDeformation.theorem1_1b, GaborDeformation.corollary1_2a, GaborDeformation.corollary1_2b, GaborDeformation.theorem1_3, GaborDeformation.theorem1_3_counterexample, GaborDeformation.lemma2_1a, GaborDeformation.lemma2_1b, GaborDeformation.lemma2_1c, GaborDeformation.lemma2_2a, GaborDeformation.lemma2_2b, GaborDeformation.theorem3_2a, GaborDeformation.theorem3_2b, GaborDeformation.corollary3_3a, GaborDeformation.corollary3_3b, GaborDeformation.lemma4_1, GaborDeformation.lemma4_2, GaborDeformation.lemma4_3, GaborDeformation.lemma4_4, GaborDeformation.lemma4_5a, GaborDeformation.lemma4_5b, GaborDeformation.lemma4_5c, GaborDeformation.lemma4_6, GaborDeformation.theorem5_1, GaborDeformation.corollary5_3, GaborDeformation.two_le_printedModulusM1, GaborDeformation.theorem5_4, GaborDeformation.lemma5_6, GaborDeformation.lemma6_4, GaborDeformation.remark6_6, GaborDeformation.lemma6_7a, GaborDeformation.lemma6_7b, GaborDeformation.lemma6_7c, GaborDeformation.lemma6_8a, GaborDeformation.lemma6_8b, GaborDeformation.theorem7_1, GaborDeformation.theorem7_2, GaborDeformation.remark7_3, GaborDeformation.example7_4, GaborDeformation.propositionA_1, GaborDeformation.one_le_lowerDensity, GaborDeformation.upperDensity_le_one, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from GaborChallenge
+Building GaborSolution
+Build completed successfully (19654 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, GaborDeformation.theorem1_1a, GaborDeformation.theorem1_1b, GaborDeformation.corollary1_2a, GaborDeformation.corollary1_2b, GaborDeformation.theorem1_3, GaborDeformation.theorem1_3_counterexample, GaborDeformation.lemma2_1a, GaborDeformation.lemma2_1b, GaborDeformation.lemma2_1c, GaborDeformation.lemma2_2a, GaborDeformation.lemma2_2b, GaborDeformation.theorem3_2a, GaborDeformation.theorem3_2b, GaborDeformation.corollary3_3a, GaborDeformation.corollary3_3b, GaborDeformation.lemma4_1, GaborDeformation.lemma4_2, GaborDeformation.lemma4_3, GaborDeformation.lemma4_4, GaborDeformation.lemma4_5a, GaborDeformation.lemma4_5b, GaborDeformation.lemma4_5c, GaborDeformation.lemma4_6, GaborDeformation.theorem5_1, GaborDeformation.corollary5_3, GaborDeformation.two_le_printedModulusM1, GaborDeformation.theorem5_4, GaborDeformation.lemma5_6, GaborDeformation.lemma6_4, GaborDeformation.remark6_6, GaborDeformation.lemma6_7a, GaborDeformation.lemma6_7b, GaborDeformation.lemma6_7c, GaborDeformation.lemma6_8a, GaborDeformation.lemma6_8b, GaborDeformation.theorem7_1, GaborDeformation.theorem7_2, GaborDeformation.remark7_3, GaborDeformation.example7_4, GaborDeformation.propositionA_1, GaborDeformation.one_le_lowerDensity, GaborDeformation.upperDensity_le_one, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from GaborSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!

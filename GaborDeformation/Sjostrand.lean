@@ -24,7 +24,7 @@ absorption (steps 6 and 8) is here.
   enough for estimate (35).
 * The sums `ε(s)` of the paper are replaced by integrals of `sup₁ Θ` far from the origin.
 * In step 2 the bound `1 ≤ 4 ^ n ∑_m φ_m²` is used, which follows from `max_m φ_m ≥ 2 ^ (-n)`.
-  The paper and the blueprint have the sharper constant `2 ^ n`; only the final constant changes.
+  The blueprint has the sharper constant `2 ^ n`; only the final constant changes.
 * NOTEBOOK: the norm of the envelope needs suprema (with essential suprema the proposition is
   false), and the inverse of a reflection `σ` is `σ`, not `-σ`.
 -/
