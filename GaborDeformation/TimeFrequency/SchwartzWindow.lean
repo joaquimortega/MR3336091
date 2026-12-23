@@ -33,6 +33,11 @@ theorem exists_schwartz_eq_tfShift (z : Phase d) (φ : 𝓢(Rd d, ℂ)) :
     ∃ ψ : 𝓢(Rd d, ℂ), ⇑ψ = tfShift z φ := by
   sorry
 
+/-- There is a Schwartz function of norm `1` in `L²`; in particular it is not `0`. -/
+theorem exists_schwartz_eLpNorm_two_eq_one (d : ℕ) :
+    ∃ φ : 𝓢(Rd d, ℂ), φ ≠ 0 ∧ eLpNorm φ 2 = 1 := by
+  sorry
+
 /-- For a Schwartz window `φ` the map `ψ ↦ V_φ ψ` is a continuous linear map from `𝓢(ℝ^d)` to
 `𝓢(ℝ^{2d})`. -/
 theorem exists_stftCLM (φ : 𝓢(Rd d, ℂ)) :

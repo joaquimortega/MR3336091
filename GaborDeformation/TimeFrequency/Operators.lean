@@ -90,6 +90,11 @@ theorem IsLocalizedFamily.synthesis_sub (hφ : φ ≠ 0) (hF : IsLocalizedFamily
     synthesis F (c - c') = synthesis F c - synthesis F c' := by
   sorry
 
+/-- The synthesis operator is homogeneous on bounded sequences. -/
+theorem IsLocalizedFamily.synthesis_smul (hφ : φ ≠ 0) (hF : IsLocalizedFamily φ Φ N y F) (a : ℂ)
+    {c : J → ℂ} (hc : lpNorm ∞ c < ∞) : synthesis F (a • c) = a • synthesis F c := by
+  sorry
+
 /-- For `c ∈ ℓ²` the synthesis is the limit in `L²` of the finite sums. -/
 theorem IsLocalizedFamily.exists_synthesis_eq_lp (hφ : φ ≠ 0) (hF : IsLocalizedFamily φ Φ N y F)
     {c : J → ℂ} (hc : lpNorm 2 c < ∞) :
@@ -102,25 +107,27 @@ end Localized
 
 /-! ## Gabor systems -/
 
-/-- **Remark 3.1.** A Gabor system with a window in `M¹` and a relatively separated set is a
-localized family, with an envelope that depends only on the window. -/
+/-- **Remark 3.1.** A Gabor system with a window in `M¹` and a relatively separated family of
+points, possibly with repetitions, is a localized family, with an envelope that depends only on the
+window. -/
 theorem exists_isLocalizedFamily_gabor (φ : 𝓢(Rd d, ℂ)) {g : Rd d → ℂ} (hg : IsFeichtinger g) :
-    ∃ Φ : Phase d → ℝ≥0∞, Loc.amalgamNorm Φ < ∞ ∧ ∀ (Λ : Set (Phase d)) (N : ℕ), rel Λ ≤ N →
-      IsLocalizedFamily φ Φ N (fun (_ : Unit) (a : Λ) ↦ (a : Phase d))
-        fun a : Λ ↦ tfShift (a : Phase d) g := by
+    ∃ Φ : Phase d → ℝ≥0∞, Loc.amalgamNorm Φ < ∞ ∧ ∀ {J : Type} (y : J → Phase d) (N : ℕ),
+      Loc.IsRelSep N y →
+        IsLocalizedFamily φ Φ N (fun _ : Unit ↦ y) fun j ↦ tfShift (y j) g := by
   sorry
 
-/-- The bound of the analysis operator, uniform in `p`. -/
-theorem exists_lpNorm_analysisOp_le (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) :
-    ∃ C : ℝ≥0, ∀ (p : ℝ≥0∞) (Λ : Set (Phase d)) (f : 𝓢'(Rd d, ℂ)), 1 ≤ p →
-      IsRelativelySeparated Λ → lpNorm p (analysisOp φ g Λ f) ≤ C * rel Λ * modNorm φ p f := by
+/-- The bound of the analysis operator, uniform in `p`, with the norm of the window in `M¹`. -/
+theorem exists_lpNorm_analysisOp_le (hφ : φ ≠ 0) :
+    ∃ C : ℝ≥0, ∀ (g : Rd d → ℂ) (p : ℝ≥0∞) (Λ : Set (Phase d)) (f : 𝓢'(Rd d, ℂ)),
+      IsFeichtinger g → 1 ≤ p → IsRelativelySeparated Λ →
+        lpNorm p (analysisOp φ g Λ f) ≤ C * rel Λ * eLpNorm (stft φ g) 1 * modNorm φ p f := by
   sorry
 
-/-- The bound of the synthesis operator, uniform in `p`. -/
-theorem exists_modNorm_synthesisOp_le (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) :
-    ∃ C : ℝ≥0, ∀ (p : ℝ≥0∞) (Λ : Set (Phase d)) (c : Λ → ℂ), 1 ≤ p →
-      IsRelativelySeparated Λ → lpNorm p c < ∞ →
-        modNorm φ p (synthesisOp g Λ c) ≤ C * rel Λ * lpNorm p c := by
+/-- The bound of the synthesis operator, uniform in `p`, with the norm of the window in `M¹`. -/
+theorem exists_modNorm_synthesisOp_le (hφ : φ ≠ 0) :
+    ∃ C : ℝ≥0, ∀ (g : Rd d → ℂ) (p : ℝ≥0∞) (Λ : Set (Phase d)) (c : Λ → ℂ),
+      IsFeichtinger g → 1 ≤ p → IsRelativelySeparated Λ → lpNorm p c < ∞ →
+        modNorm φ p (synthesisOp g Λ c) ≤ C * rel Λ * eLpNorm (stft φ g) 1 * lpNorm p c := by
   sorry
 
 /-- The transform of a synthesis: `V_g (∑ c_λ π(λ) g)(z) = ∑ c_λ V_g g`-shifts. -/
@@ -138,7 +145,7 @@ def twist (z : Phase d) {Λ : Set (Phase d)} (c : Λ → ℂ) : ((fun a ↦ a + 
     c ⟨b - z, by obtain ⟨-, a, ha, rfl⟩ := b; simpa using ha⟩
 
 /-- **The covariance property (12)** of the synthesis operator. -/
-theorem distShift_synthesisOp (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
+theorem distShift_synthesisOp {g : Rd d → ℂ} (hg : IsFeichtinger g)
     {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) {c : Λ → ℂ} (hc : lpNorm ∞ c < ∞)
     (z : Phase d) :
     distShift z (synthesisOp g Λ c) = synthesisOp g ((fun a ↦ a + z) '' Λ) (twist z c) := by
@@ -150,8 +157,7 @@ theorem lpNorm_twist (p : ℝ≥0∞) (z : Phase d) {Λ : Set (Phase d)} (c : Λ
 
 /-- **The covariance property (12)** of the analysis operator, corrected:
 `C_{g,Λ} π(-z) = κ(-z) C_{g,Λ+z}`. -/
-theorem modStft_distShift_neg (hφ : φ ≠ 0) {f : 𝓢'(Rd d, ℂ)} (hf : MemMod φ ∞ f) {g : Rd d → ℂ}
-    (hg : IsFeichtinger g) (z a : Phase d) :
+theorem modStft_distShift_neg (f : 𝓢'(Rd d, ℂ)) (g : Rd d → ℂ) (z a : Phase d) :
     modStft φ g (distShift (-z) f) a =
       Complex.exp (2 * Real.pi * Complex.I * (⟪(a + z).freq, z.pos⟫ : ℝ)) *
         modStft φ g f (a + z) := by

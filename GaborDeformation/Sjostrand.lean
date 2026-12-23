@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import GaborDeformation.Localization.Tools
+public import GaborDeformation.Localization.Series
 
 /-!
 # A variation of Sjöstrand's Wiener-type lemma (Appendix A.1)

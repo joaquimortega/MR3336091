@@ -7,7 +7,9 @@
 
 **Step 2. Commutators.** After multiplying `A` we may take `C₀ = 1`. `c ∈ ℓ^q ⊆ ℓ^∞`. `φ_k c` (values `φ_k(y_j)c_j`) has finite support, so it is in `ℓ^p`. With `c = ∑_jφ_j·(φ_jc)/Φ`,
 `‖φ_kc‖_p ≤ ‖Aφ_kc‖_p ≤ ‖φ_kAc‖_p + ∑_j‖[A,φ_k]φ_jΦ^{-1}(φ_jc)‖_p ≤ ‖φ_kAc‖_p + 2^n∑_jV_{jk}‖φ_jc‖_p`, (36)
-`V_{jk}` = Schur norm (sum of the two suprema) of the matrix with entries `‖A_{ab}‖φ_j(y_b)|φ_k(x_a)-φ_k(y_b)|`. Schur's test is in `Localization/{Tools,Series}`.
+`V_{jk}` = Schur norm (sum of the two suprema) of the matrix with entries `‖A_{ab}‖φ_j(y_b)|φ_k(x_a)-φ_k(y_b)|`. Schur's test is `lpE_tsum_mul_le` in `Localization/Amalgam`; for the infinite sum over `j` in the triangle inequality use `Loc.lpE_lintegral_le` with the counting measure on `ι → ℕ`; `lpE_lt_top_of_finite_support`, `lpE_lt_top_of_le`, `isRelSep_coe` are in `Series`.
+
+**Sums over `b`.** `Loc.exists_tsum_le` and `Loc.exists_tsum_indicator_le` bound `∑Θ(y_j-z)`; for `∑_bΘ(x_a-σy_b)` apply them to `u ↦ Θ(-u)` and `-S` (`Loc.amalgamNorm_comp_neg`).
 
 **Step 3.** By (35) the entries are `≤ ∑_σΘ_ε(x_a-σy_b)`, `Θ_ε(u) = Θ(u)min(1,nε|u|)`. So `V_{jk} ≤ C‖Θ_ε‖_W` (`Loc.exists_tsum_le`; `(σy_b)_b` is relatively separated with the same `N`; `|x-σy| = |σx-y|`), and `‖Θ_ε‖_W → 0` as `ε → 0` by dominated convergence.
 
@@ -17,9 +19,11 @@
 
 **Step 6.** Fix `ε` with `2^n‖V‖_{Schur} ≤ 1/2`; `ε` does not depend on `p, q, A`. With `X_k = ‖φ_kc‖_p`, `(X_k) ∈ ℓ^q` by step 7, so `‖X‖_q ≤ 2‖(‖φ_kAc‖_p)_k‖_q`.
 
-**Step 7.** The number of points `y_b` (or `x_a`) with `φ_k ≠ 0` is `≤ N'`: they are in `2^n` balls of radius `√n/ε`. So `N'^{-1}‖φ_ka‖_q ≤ ‖φ_ka‖_p ≤ N'‖φ_ka‖_q` for all `p,q`. And `2^{-n}‖a‖_q ≤ ‖(‖φ_ka‖_q)_k‖_q ≤ ‖a‖_q` for `q < ∞` (`2^{-nq} ≤ ∑_kφ_k^q ≤ 1`, Tonelli) and for `q = ∞`.
+**Step 7.** The number of points `y_b` (or `x_a`) with `φ_k ≠ 0` is `≤ N'`: they are in `2^n` balls of radius `(√n+1)/ε`; take `N' ≥ 1`. So `N'^{-1}‖φ_ka‖_q ≤ ‖φ_ka‖_p ≤ N'‖φ_ka‖_q` for all `p,q`. And `2^{-n}‖a‖_q ≤ ‖(‖φ_ka‖_q)_k‖_q ≤ ‖a‖_q` for `q < ∞` (`2^{-nq} ≤ ∑_kφ_k^q ≤ 1`, Tonelli) and for `q = ∞`.
 
 **Step 8.** `‖c‖_q ≤ 2^nN'‖X‖_q ≤ 2^{n+1}N'‖(‖φ_kAc‖_p)‖_q ≤ 2^{n+1}N'^2‖Ac‖_q`.
+
+NOTEBOOK: the norm of the envelope needs suprema (with essential suprema the proposition is false), and `σ^{-1} = σ`, not `-σ`.
 
 `propositionA_1`: `Θ ↦ ‖Θ‖ₑ`, inclusion maps of `Λ`, `Γ`, `N` = the larger `rel`.
 

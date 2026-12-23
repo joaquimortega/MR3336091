@@ -80,6 +80,12 @@ section Densities
 
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
+/-- A set `Λ` with at most `N` points in each unit ball has at most `N |S + B₁| / |B₁|` points
+in `S`. -/
+theorem encard_mul_volume_ball_le {Λ : Set E} {N : ℕ} (hN : rel Λ ≤ N) (S : Set E) :
+    ((Λ ∩ S).encard : ℝ≥0∞) * volume (ball (0 : E) 1) ≤ N * volume (thickening 1 S) := by
+  sorry
+
 /-- `Λ` is relatively separated if and only if `D⁺(Λ) < ∞`. -/
 theorem isRelativelySeparated_iff_upperDensity {Λ : Set E} :
     IsRelativelySeparated Λ ↔ upperDensity Λ < ∞ := by
@@ -142,6 +148,11 @@ weakly to a relatively separated set. -/
 theorem exists_subseq_weakConv_translate {Λ : Set E} (hΛ : IsRelativelySeparated Λ) (z : ℕ → E) :
     ∃ (k : ℕ → ℕ) (Γ : Set E), StrictMono k ∧ IsRelativelySeparated Γ ∧
       WeakConv (fun n ↦ (fun a ↦ a - z (k n)) '' Λ) Γ ∧ Γ ∈ weakLimits Λ := by
+  sorry
+
+/-- A lattice is separated. -/
+theorem isSeparated_lattice (L : Submodule ℤ E) [DiscreteTopology L] :
+    IsSeparated (L : Set E) := by
   sorry
 
 /-- The weak limits of the translates of a lattice are its translates. -/

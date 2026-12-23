@@ -228,9 +228,27 @@ def modNorm (φ : 𝓢(Rd d, ℂ)) (p : ℝ≥0∞) (f : 𝓢'(Rd d, ℂ)) : ℝ
 /-- `f ∈ M^p(ℝ^d)`, formula (11). -/
 def MemMod (φ : 𝓢(Rd d, ℂ)) (p : ℝ≥0∞) (f : 𝓢'(Rd d, ℂ)) : Prop := modNorm φ p f < ∞
 
+/-- `f ∈ M⁰(ℝ^d)`: `f ∈ M^∞` and `V_φ f` tends to `0` at infinity. -/
+def MemModZero (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) : Prop :=
+  MemMod φ ∞ f ∧ Tendsto (distStft φ f) (cocompact (Phase d)) (𝓝 0)
+
 /-- The duality `⟨f, h⟩ = ‖φ‖₂⁻² ∫ V_φ f(z) conj (V_φ h(z)) dz` for `f ∈ M^∞`, `h ∈ M¹`. -/
 def modPairing (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) (h : Rd d → ℂ) : ℂ :=
   ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ)⁻¹ * ∫ z, distStft φ f z * conj (stft φ h z)
+
+/-- The same duality for `f ∈ M¹` and `h ∈ M⁰`, both given as distributions. -/
+def distPairing (φ : 𝓢(Rd d, ℂ)) (f h : 𝓢'(Rd d, ℂ)) : ℂ :=
+  ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ)⁻¹ * ∫ z, distStft φ f z * conj (distStft φ h z)
+
+/-- Convergence in the topology `σ(M^∞, M¹)`. -/
+def TendstoWeakStar (φ : 𝓢(Rd d, ℂ)) (fs : ℕ → 𝓢'(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) : Prop :=
+  ∀ h : Rd d → ℂ, IsFeichtinger h →
+    Tendsto (fun n ↦ modPairing φ (fs n) h) atTop (𝓝 (modPairing φ f h))
+
+/-- Convergence in the topology `σ(M¹, M⁰)`. -/
+def TendstoWeakStarOne (φ : 𝓢(Rd d, ℂ)) (fs : ℕ → 𝓢'(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) : Prop :=
+  ∀ h : 𝓢'(Rd d, ℂ), MemModZero φ h →
+    Tendsto (fun n ↦ distPairing φ (fs n) h) atTop (𝓝 (distPairing φ f h))
 
 /-- `V_g f(z) = ⟨f, π(z) g⟩` for `f ∈ M^∞(ℝ^d)` and a window `g ∈ M¹(ℝ^d)`. -/
 def modStft (φ : 𝓢(Rd d, ℂ)) (g : Rd d → ℂ) (f : 𝓢'(Rd d, ℂ)) (z : Phase d) : ℂ :=
@@ -455,7 +473,7 @@ namespace GaborDeformation
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- **Lemma 6.4** under the weaker hypothesis of **Remark 6.6**: the derivatives converge to the
-identity in `L^p`, uniformly on the balls of a given radius. -/
+identity in `L^p`, uniformly on the balls of radius `R`, for every `R`. -/
 theorem remark6_6 {n : ℕ} {p : ℝ≥0∞} (hp : (n : ℝ≥0∞) < p) {T : ℕ → Rd n → Rd n}
     {D : ℕ → Rd n → Rd n →L[ℝ] Rd n} (hT : ∀ k, Continuous (T k))
     (hD : ∀ k, HasWeakDeriv (T k) (D k)) (h0 : ∀ k, T k 0 = 0)
@@ -484,21 +502,24 @@ theorem lemma6_7b {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformatio
     (hΛ : IsRelativelySeparated Λ) : limsup (fun n ↦ rel (τ n '' Λ)) atTop < ⊤ := by
   sorry
 
-/-- **Lemma 6.7 (c).** -/
+/-- **Lemma 6.7 (c).** The paper assumes that `Λ` is relatively
+separated; this is not needed. -/
 theorem lemma6_7c {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
-    (hΛ : IsRelativelySeparated Λ) (hρ : IsRelativelyDense Λ) :
+    (hρ : IsRelativelyDense Λ) :
     limsup (fun n ↦ hole (τ n '' Λ)) atTop < ∞ := by
   sorry
 
-/-- **Lemma 6.8 (a).** -/
+/-- **Lemma 6.8 (a).** The paper assumes that `Λ` is relatively
+separated; this is not needed. -/
 theorem lemma6_8a {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
-    (hΛ : IsRelativelySeparated Λ) {Γ : Set E} {a : ℕ → E} (ha : ∀ n, a n ∈ Λ)
+    {Γ : Set E} {a : ℕ → E} (ha : ∀ n, a n ∈ Λ)
     (hΓ : WeakConv (fun n ↦ (fun b ↦ b - τ n (a n)) '' (τ n '' Λ)) Γ) : Γ ∈ weakLimits Λ := by
   sorry
 
-/-- **Lemma 6.8 (b).** -/
+/-- **Lemma 6.8 (b).** The paper assumes that `Λ` is relatively
+separated; this is not needed. -/
 theorem lemma6_8b {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
-    (hΛ : IsRelativelySeparated Λ) (hρ : IsRelativelyDense Λ) {Γ : Set E} {z : ℕ → E}
+    (hρ : IsRelativelyDense Λ) {Γ : Set E} {z : ℕ → E}
     (hΓ : WeakConv (fun n ↦ (fun b ↦ b - z n) '' (τ n '' Λ)) Γ) : Γ ∈ weakLimits Λ := by
   sorry
 
@@ -648,6 +669,45 @@ theorem lemma2_2a {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase d)} (h : 
 /-- **Lemma 2.2 (b).** -/
 theorem lemma2_2b {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase d)}
     (h : IsGaborRieszSequence g Λ) : IsSeparated Λ := by
+  sorry
+
+end GaborDeformation
+
+end
+
+end
+
+run_cmd do
+  let source := `GaborDeformation.TimeFrequency.WeakStar
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace
+
+@[expose] public noncomputable section
+
+namespace GaborDeformation
+
+variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)}
+
+/-- **Lemma 2.1 (b).** -/
+theorem lemma2_1b (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg0 : ¬ g =ᵐ[volume] 0)
+    {fs : ℕ → 𝓢'(Rd d, ℂ)} {f : 𝓢'(Rd d, ℂ)} {M : ℝ≥0} (hfs : ∀ n, modNorm φ ∞ (fs n) ≤ M)
+    (hf : MemMod φ ∞ f) :
+    TendstoWeakStar φ fs f ↔ ∀ K : Set (Phase d), IsCompact K →
+      TendstoUniformlyOn (fun n ↦ modStft φ g (fs n)) (modStft φ g f) atTop K := by
+  sorry
+
+/-- **Lemma 2.1 (c).** -/
+theorem lemma2_1c (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg0 : ¬ g =ᵐ[volume] 0)
+    {fs : ℕ → 𝓢'(Rd d, ℂ)} {f : 𝓢'(Rd d, ℂ)} {M : ℝ≥0} (hfs : ∀ n, modNorm φ 1 (fs n) ≤ M)
+    (hf : MemMod φ 1 f) :
+    TendstoWeakStarOne φ fs f ↔ ∀ K : Set (Phase d), IsCompact K →
+      TendstoUniformlyOn (fun n ↦ modStft φ g (fs n)) (modStft φ g f) atTop K := by
   sorry
 
 end GaborDeformation

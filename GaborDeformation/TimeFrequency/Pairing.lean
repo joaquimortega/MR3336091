@@ -24,7 +24,7 @@ namespace GaborDeformation
 variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)}
 
 /-- `|⟨f, h⟩| ‖φ‖₂² ≤ ‖f‖_{M^∞} ‖h‖_{M¹}`. -/
-theorem enorm_modPairing_mul_le (f : 𝓢'(Rd d, ℂ)) {h : Rd d → ℂ} (hh : IsFeichtinger h) :
+theorem enorm_modPairing_mul_le (f : 𝓢'(Rd d, ℂ)) {h : Rd d → ℂ} (hh : MemLp h 2) :
     ‖modPairing φ f h‖ₑ * ENNReal.ofReal (∫ t, ‖φ t‖ ^ 2) ≤
       modNorm φ ∞ f * eLpNorm (stft φ h) 1 := by
   sorry
@@ -58,7 +58,7 @@ theorem modPairing_conj_schwartz (hφ : φ ≠ 0) (f : 𝓢'(Rd d, ℂ)) (ψ : �
 
 /-- For `f ∈ L²` the pairing is the inner product of `L²`. -/
 theorem IsRepresentedBy.modPairing_eq (hφ : φ ≠ 0) {f : 𝓢'(Rd d, ℂ)} {k h : Rd d → ℂ}
-    (hf : IsRepresentedBy f k) (hk : MemLp k 2) (hh : IsFeichtinger h) :
+    (hf : IsRepresentedBy f k) (hk : MemLp k 2) (hh : MemLp h 2) :
     modPairing φ f h = ∫ t, k t * conj (h t) := by
   sorry
 
@@ -72,8 +72,7 @@ theorem continuous_modStft {f : 𝓢'(Rd d, ℂ)} (hf : MemMod φ ∞ f) {g : Rd
   sorry
 
 /-- The pointwise estimate of `V_g f` by `V_φ f`. -/
-theorem enorm_modStft_mul_le (f : 𝓢'(Rd d, ℂ)) {g : Rd d → ℂ} (hg : IsFeichtinger g)
-    (z : Phase d) :
+theorem enorm_modStft_mul_le (f : 𝓢'(Rd d, ℂ)) (g : Rd d → ℂ) (z : Phase d) :
     ‖modStft φ g f z‖ₑ * ENNReal.ofReal (∫ t, ‖φ t‖ ^ 2) ≤
       ∫⁻ w, ‖distStft φ f w‖ₑ * ‖stft g φ (z - w)‖ₑ := by
   sorry
@@ -121,7 +120,7 @@ theorem exists_distShift (z : Phase d) (f : 𝓢'(Rd d, ℂ)) : ∃ f' : 𝓢'(R
     (∀ φ : 𝓢(Rd d, ℂ), ∀ w, distStft φ f' w =
       Complex.exp (-(2 * Real.pi * Complex.I * (⟪(w - z).freq, z.pos⟫ : ℝ))) *
         distStft φ f (w - z)) ∧
-    ∀ h : Rd d → ℂ, IsRepresentedBy f h → MemLp h 2 → IsRepresentedBy f' (tfShift z h) := by
+    ∀ h : Rd d → ℂ, IsRepresentedBy f h → IsRepresentedBy f' (tfShift z h) := by
   sorry
 
 /-- The time–frequency shift `π(z) f` of a tempered distribution. -/
@@ -131,9 +130,20 @@ theorem modNorm_distShift (p : ℝ≥0∞) (z : Phase d) (f : 𝓢'(Rd d, ℂ)) 
     modNorm φ p (distShift z f) = modNorm φ p f := by
   sorry
 
-/-- The covariance property for distributions and windows of `M¹`. -/
-theorem modStft_distShift (hφ : φ ≠ 0) {f : 𝓢'(Rd d, ℂ)} (hf : MemMod φ ∞ f) {g : Rd d → ℂ}
-    (hg : IsFeichtinger g) (z w : Phase d) :
+/-- The commutation rule (7) for distributions. -/
+theorem distShift_distShift (z w : Phase d) (f : 𝓢'(Rd d, ℂ)) :
+    distShift z (distShift w f) =
+      Complex.exp (-(2 * Real.pi * Complex.I * (⟪w.freq, z.pos⟫ : ℝ))) • distShift (z + w) f := by
+  sorry
+
+/-- `π(z) π(-z)` is multiplication by a unimodular constant, not the identity. -/
+theorem distShift_distShift_neg (z : Phase d) (f : 𝓢'(Rd d, ℂ)) :
+    distShift z (distShift (-z) f) =
+      Complex.exp (2 * Real.pi * Complex.I * (⟪z.freq, z.pos⟫ : ℝ)) • f := by
+  sorry
+
+/-- The covariance property for distributions and general windows. -/
+theorem modStft_distShift (f : 𝓢'(Rd d, ℂ)) (g : Rd d → ℂ) (z w : Phase d) :
     modStft φ g (distShift z f) w =
       Complex.exp (-(2 * Real.pi * Complex.I * (⟪(w - z).freq, z.pos⟫ : ℝ))) *
         modStft φ g f (w - z) := by

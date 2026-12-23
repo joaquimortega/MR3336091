@@ -66,7 +66,7 @@ theorem exists_enorm_sub_le_of_hasWeakDeriv {n : ℕ} {p : ℝ≥0∞} (hp : (n 
   sorry
 
 /-- **Lemma 6.4** under the weaker hypothesis of **Remark 6.6**: the derivatives converge to the
-identity in `L^p`, uniformly on the balls of a given radius. -/
+identity in `L^p`, uniformly on the balls of radius `R`, for every `R`. -/
 theorem remark6_6 {n : ℕ} {p : ℝ≥0∞} (hp : (n : ℝ≥0∞) < p) {T : ℕ → Rd n → Rd n}
     {D : ℕ → Rd n → Rd n →L[ℝ] Rd n} (hT : ∀ k, Continuous (T k))
     (hD : ∀ k, HasWeakDeriv (T k) (D k)) (h0 : ∀ k, T k 0 = 0)
@@ -116,21 +116,24 @@ theorem IsLipschitzDeformation.exists_isRelSep {τ : ℕ → E → E} {Λ : Set 
     ∃ N : ℕ, ∀ᶠ n in atTop, Loc.IsRelSep N fun a : Λ ↦ τ n a := by
   sorry
 
-/-- **Lemma 6.7 (c).** -/
+/-- **Lemma 6.7 (c).** The paper assumes that `Λ` is relatively
+separated; this is not needed. -/
 theorem lemma6_7c {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
-    (hΛ : IsRelativelySeparated Λ) (hρ : IsRelativelyDense Λ) :
+    (hρ : IsRelativelyDense Λ) :
     limsup (fun n ↦ hole (τ n '' Λ)) atTop < ∞ := by
   sorry
 
-/-- **Lemma 6.8 (a).** -/
+/-- **Lemma 6.8 (a).** The paper assumes that `Λ` is relatively
+separated; this is not needed. -/
 theorem lemma6_8a {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
-    (hΛ : IsRelativelySeparated Λ) {Γ : Set E} {a : ℕ → E} (ha : ∀ n, a n ∈ Λ)
+    {Γ : Set E} {a : ℕ → E} (ha : ∀ n, a n ∈ Λ)
     (hΓ : WeakConv (fun n ↦ (fun b ↦ b - τ n (a n)) '' (τ n '' Λ)) Γ) : Γ ∈ weakLimits Λ := by
   sorry
 
-/-- **Lemma 6.8 (b).** -/
+/-- **Lemma 6.8 (b).** The paper assumes that `Λ` is relatively
+separated; this is not needed. -/
 theorem lemma6_8b {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
-    (hΛ : IsRelativelySeparated Λ) (hρ : IsRelativelyDense Λ) {Γ : Set E} {z : ℕ → E}
+    (hρ : IsRelativelyDense Λ) {Γ : Set E} {z : ℕ → E}
     (hΓ : WeakConv (fun n ↦ (fun b ↦ b - z n) '' (τ n '' Λ)) Γ) : Γ ∈ weakLimits Λ := by
   sorry
 

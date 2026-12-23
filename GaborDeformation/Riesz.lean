@@ -50,8 +50,8 @@ theorem isGaborPRiesz_of_surjective_analysisOp (hφ : φ ≠ 0) {g : Rd d → �
 
 /-- (iv) ⇒ (v) of Theorem 5.4. -/
 theorem isGaborPRiesz_of_mem_weakLimits (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
-    {Λ : Set (Phase d)} (hΛ : IsSeparated Λ) (h : IsGaborPRiesz φ ∞ g Λ) {Γ : Set (Phase d)}
-    (hΓ : Γ ∈ weakLimits Λ) : IsGaborPRiesz φ ∞ g Γ := by
+    {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) (h : IsGaborPRiesz φ ∞ g Λ)
+    {Γ : Set (Phase d)} (hΓ : Γ ∈ weakLimits Λ) : IsGaborPRiesz φ ∞ g Γ := by
   sorry
 
 /-- (vi) ⇒ (iii) of Theorem 5.4. -/

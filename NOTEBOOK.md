@@ -17,13 +17,13 @@ The proof of the corollary needs one change: `|⟨f, π(z)g⟩| = |⟨f, π(z)g 
 
 **5. Beurling densities (p. 391).** The minimum need not be attained, and for a general set the limit is a lower limit: `D⁻(Λ) = liminf_{R→∞} inf_z #(Λ ∩ B_R(z))/|B_R|`, `D⁺(Λ) = limsup_{R→∞} sup_z #(Λ ∩ B_R(z))/|B_R|`.
 
-**6. Formula (4) (p. 393).** `rel(Λ) ≲ sep(Λ)^{-d}` fails for large `sep(Λ)`, because `rel(Λ) ≥ 1` if `Λ ≠ ∅`. The correct estimate is `rel(Λ) ≲ max(1, sep(Λ)^{-d})`, and this is what is used.
+**6. Formula (4) (p. 393).** `rel(Λ) ≲ sep(Λ)^{-d}` fails for large `sep(Λ)`, because `rel(Λ) ≥ 1` if `Λ ≠ ∅`. The correct estimate is `rel(Λ) ≲ max(1, sep(Λ)^{-d})`, and this is what is used. Example: `Λ = {0, Re₁}` has `rel(Λ) = 1` for `R ≥ 2`, and `sep(Λ)^{-d} = R^{-d} → 0`.
 
 **7. Formula (12) (p. 396).** The second identity must be `C_{g,Λ}π(-z) = κ(-z)C_{g,Λ+z}`, without the factors `e^{±2πixξ}`.
 
 **8. Formula (13) (p. 397).** "a.e. `z ∈ ℝ^d`" must be "a.e. `z ∈ ℝ^{2d}`".
 
-**9. Proposition A.1 (p. 416): suprema.** The values `Θ(λ - σγ)` at given points are used, so the norm of the envelope must be `∫ sup_{B₁(x)}|Θ| dx`, with suprema and not essential suprema (an envelope that is `0` almost everywhere can have any value at the points `λ - σγ`). In the application `Θ` is continuous and both norms are equal.
+**9. Proposition A.1 (p. 416): suprema.** The values `Θ(λ - σγ)` at given points are used, so the norm of the envelope must be `∫ sup_{B₁(x)}|Θ| dx`, with suprema and not essential suprema (an envelope that is `0` almost everywhere can have any value at the points `λ - σγ`). With essential suprema the proposition is false: for `d = 1`, `Θ = 2·1_ℤ` has norm `0` and is an envelope for every matrix on `ℤ × ℤ` with entries at most `2`. Take columns with disjoint supports, the column `m ≥ 1` with `m` entries equal to `1/m` (and the others with one entry `1`): then `‖Ac‖₁ = ‖c‖₁`, but `‖Ae_m‖₂ = m^{-1/2}`. In the application `Θ` is continuous and both norms are equal.
 
 **10. Appendix A.1 (p. 416).** The inverse of `σ ∈ {-1,1}^d` is `σ`, not `-σ`.
 
@@ -41,6 +41,7 @@ The proof of the corollary needs one change: `|⟨f, π(z)g⟩| = |⟨f, π(z)g 
 - **Remark 7.3.** The sum is over `λ ∈ Λ`, so it counts the points of `Λ_n` with multiplicity; the maps `τ_n` need not be one-to-one if `Λ` is only relatively separated.
 - **Lemma 6.4.** The hypotheses on `T_n` are: `T_n` continuous, with a weak derivative that is locally integrable. `Λ` can be any set. Remark 6.6 is proved with its weaker hypothesis, and Lemma 6.4 is a special case.
 - **Theorem 1.1.** The maps `T_n` are differentiable, with no continuity of the derivative.
+- **Lemmas 6.7 (c) and 6.8** hold for every set `Λ`, relatively separated or not.
 - **Example 7.4** holds for every set `Λ`.
 - **Empty sets and `d = 0`.** The statements are true in these cases, except where `d ≥ 1` is written.
 

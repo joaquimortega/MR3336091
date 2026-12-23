@@ -30,6 +30,17 @@ theorem lemma2_2b {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase d)}
     (h : IsGaborRieszSequence g Λ) : IsSeparated Λ := by
   sorry
 
+/-- The frame property does not change if the set is translated. -/
+theorem isGaborFrame_translate_iff (g : Rd d → ℂ) (Λ : Set (Phase d)) (z : Phase d) :
+    IsGaborFrame g ((fun a ↦ a + z) '' Λ) ↔ IsGaborFrame g Λ := by
+  sorry
+
+/-- The Riesz property does not change if the set is translated. -/
+theorem isGaborRieszSequence_translate_iff {g : Rd d → ℂ} (hg : MemLp g 2) (Λ : Set (Phase d))
+    (z : Phase d) :
+    IsGaborRieszSequence g ((fun a ↦ a + z) '' Λ) ↔ IsGaborRieszSequence g Λ := by
+  sorry
+
 /-- For `g ∈ M¹` and a relatively separated set, `G(g, Λ)` is a frame for `L²` if and only if it is
 a `2`-frame for `M²`. -/
 theorem isGaborFrame_iff_two (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)

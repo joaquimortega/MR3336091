@@ -33,8 +33,7 @@ theorem exists_preimage_of_lower_bound {A : I → J → ℂ} {M : ℝ≥0} (hA :
     ∃ c : J → ℂ, lpNorm 1 c ≤ 2 * (δ : ℝ≥0∞)⁻¹ * lpNorm 1 b ∧ ∀ i, ∑' j, A i j * c j = b i := by
   sorry
 
-/-- If the operator is onto `ℓ¹(I)`, the transpose is bounded below and the preimages can be chosen
-with a uniform bound. -/
+/-- If the operator is onto `ℓ¹(I)`, the transpose is bounded below. -/
 theorem exists_lower_bound_of_surjective {A : I → J → ℂ} {M : ℝ≥0}
     (hA : ∀ j, ∑' i, ‖A i j‖ₑ ≤ M)
     (h : ∀ b : I → ℂ, lpNorm 1 b < ∞ →

@@ -23,16 +23,6 @@ namespace GaborDeformation
 
 variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)}
 
-/-- Convergence in the topology `σ(M^∞, M¹)`. -/
-def TendstoWeakStar (φ : 𝓢(Rd d, ℂ)) (fs : ℕ → 𝓢'(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) : Prop :=
-  ∀ h : Rd d → ℂ, IsFeichtinger h →
-    Tendsto (fun n ↦ modPairing φ (fs n) h) atTop (𝓝 (modPairing φ f h))
-
-/-- Convergence in the topology `σ(M¹, M⁰)`. -/
-def TendstoWeakStarOne (φ : 𝓢(Rd d, ℂ)) (fs : ℕ → 𝓢'(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) : Prop :=
-  ∀ h : 𝓢'(Rd d, ℂ), MemModZero φ h →
-    Tendsto (fun n ↦ distPairing φ (fs n) h) atTop (𝓝 (distPairing φ f h))
-
 /-- **Lemma 2.1 (b).** -/
 theorem lemma2_1b (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg0 : ¬ g =ᵐ[volume] 0)
     {fs : ℕ → 𝓢'(Rd d, ℂ)} {f : 𝓢'(Rd d, ℂ)} {M : ℝ≥0} (hfs : ∀ n, modNorm φ ∞ (fs n) ≤ M)

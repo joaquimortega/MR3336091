@@ -39,6 +39,16 @@ theorem exists_tsum_le_amalgamENorm : ∃ C : ℝ≥0, ∀ (f : E → ℂ) (Λ :
 
 /-! ## Section 4.2 -/
 
+/-- A continuous function with compact support is a test function. -/
+theorem isAmalgamTest_of_hasCompactSupport {f : E → ℂ} (hf : Continuous f)
+    (hc : HasCompactSupport f) : IsAmalgamTest f := by
+  sorry
+
+/-- A test function is integrable for the positive measures with `sup_x μ(B₁(x)) < ∞`. -/
+theorem IsAmalgamTest.integrable {f : E → ℂ} (hf : IsAmalgamTest f) {μ : Measure E}
+    (hμ : ⨆ x, μ (ball x 1) < ∞) : Integrable f μ := by
+  sorry
+
 /-- **Lemma 4.3.** -/
 theorem lemma4_3 {μs : ℕ → AmalgamMeasure E} {μ : AmalgamMeasure E} (h : TendstoAmalgam μs μ)
     {Λ : ℕ → Set E} {Γ : Set E} (hsupp : ∀ n, (μs n).support ⊆ Λ n) (hΛ : WeakConv Λ Γ) :
@@ -62,9 +72,9 @@ theorem isNaturalValued_of_tendsto {μs : ℕ → Measure E} {μ : Measure E}
 theorem iSup_shah_ball (Λ : Set E) : ⨆ x, shah Λ (ball x 1) = rel Λ := by
   sorry
 
-/-- For uniformly separated sets, weak convergence of the sets is convergence of the measures. -/
-theorem weakConv_iff_tendsto_shah {Λ : ℕ → Set E} {Γ : Set E} (hΛ : 0 < ⨅ n, sep (Λ n))
-    (hΓ : IsClosed Γ) :
+/-- For uniformly separated sets, weak convergence of the sets is convergence of the measures; the
+limit set is then relatively separated, and so closed. -/
+theorem weakConv_iff_tendsto_shah {Λ : ℕ → Set E} {Γ : Set E} (hΛ : 0 < ⨅ n, sep (Λ n)) :
     WeakConv Λ Γ ↔ IsRelativelySeparated Γ ∧ TendstoAmalgamPos (fun n ↦ shah (Λ n)) (shah Γ) := by
   sorry
 

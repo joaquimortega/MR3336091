@@ -246,6 +246,16 @@ def modPairing (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) (h : Rd d → ℂ) 
 def distPairing (φ : 𝓢(Rd d, ℂ)) (f h : 𝓢'(Rd d, ℂ)) : ℂ :=
   ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ)⁻¹ * ∫ z, distStft φ f z * conj (distStft φ h z)
 
+/-- Convergence in the topology `σ(M^∞, M¹)`. -/
+def TendstoWeakStar (φ : 𝓢(Rd d, ℂ)) (fs : ℕ → 𝓢'(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) : Prop :=
+  ∀ h : Rd d → ℂ, IsFeichtinger h →
+    Tendsto (fun n ↦ modPairing φ (fs n) h) atTop (𝓝 (modPairing φ f h))
+
+/-- Convergence in the topology `σ(M¹, M⁰)`. -/
+def TendstoWeakStarOne (φ : 𝓢(Rd d, ℂ)) (fs : ℕ → 𝓢'(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) : Prop :=
+  ∀ h : 𝓢'(Rd d, ℂ), MemModZero φ h →
+    Tendsto (fun n ↦ distPairing φ (fs n) h) atTop (𝓝 (distPairing φ f h))
+
 /-- `V_g f(z) = ⟨f, π(z) g⟩` for `f ∈ M^∞(ℝ^d)` and a window `g ∈ M¹(ℝ^d)`. -/
 def modStft (φ : 𝓢(Rd d, ℂ)) (g : Rd d → ℂ) (f : 𝓢'(Rd d, ℂ)) (z : Phase d) : ℂ :=
   modPairing φ f (tfShift z g)

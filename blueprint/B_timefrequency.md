@@ -1,9 +1,9 @@
 # B. Time–frequency analysis (`TimeFrequency/{Shift,SchwartzWindow,Feichtinger,Reproducing,Pairing,WeakStar}`) — Section 2.4
 
-`φ, φ'` are Schwartz functions; `*` is the convolution in `ℝ^{2d}` of functions with values in `[0,∞]`; `sup₁ F(x) = sup_{B₁(x)} F`; `W` is the amalgam norm with suprema.
+`φ, φ'` are Schwartz functions; `*` is the convolution in `ℝ^{2d}` of functions with values in `[0,∞]`; `sup₁ F(x) = sup_{B₁(x)} F`; `W` is the amalgam norm with suprema. In this Mathlib `eLpNorm f p = ∞` if `f` is not a.e. strongly measurable, and `eLpNorm_mono*` asks for the measurability of the smaller function. Young's inequality is `MeasureTheory.eLpNorm_lconvolution_le` in `TauCeti.Analysis.Convolution.Young` (import it).
 
 ## `Shift`
-Coordinates of the phase space; `toProd` is measure preserving (`EuclideanSpace.volume_preserving_measurableEquiv` / `measurePreserving_sumPiEquivProdPi`). The transform is the one of `TauCeti.Analysis.Fourier.STFT.Basic` (`shift`, `stft`, window first, `⟪shift z g, f⟫`): prove `stft_eq_tauCeti` first and transfer continuity, `|V_g f| ≤ ‖g‖‖f‖`, Moyal (`integral_inner_stft`), strong continuity (`continuous_shift`).
+Coordinates of the phase space; `toProd` is measure preserving (`EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp`, `PiLp.volume_preserving_ofLp`, `WithLp.volume_preserving_ofLp`, `measurePreserving_sumPiEquivProdPi`). The transform is the one of `TauCeti.Analysis.Fourier.STFT.Basic` (`shift`, `stft`, window first, `⟪shift z g, f⟫`): prove `stft_eq_tauCeti` first and transfer continuity, `|V_g f| ≤ ‖g‖‖f‖`, Moyal (`integral_inner_stft`), strong continuity (`continuous_shift`).
 * (7): `π(z)π(w)f(t) = e^{2πi ξ_z·t} e^{2πi ξ_w·(t - x_z)} f(t - x_z - x_w)`.
 * `stft_tfShift`: `⟨π(z)f, π(w)g⟩`, substitution `t ↦ t + x_z` in the integral (no integrability needed).
 * `norm_stft_swap`: `⟨f, π(z)g⟩ = conj ⟨π(z) g, f⟩ = conj(phase · ⟨g, π(-z) f⟩)`.
@@ -13,7 +13,7 @@ Coordinates of the phase space; `toProd` is measure preserving (`EuclideanSpace.
 
 ## `SchwartzWindow`
 * `conjShift_apply`: `smulLeftCLM_apply` with temperate growth of `t ↦ e^{-2πi ξ·t}`.
-* `exists_stftCLM`: `V_φ ψ(x,ξ) = ∫ ψ(t) conj φ(t-x) e^{-2πi ξ·t} dt`. The function `(x,t) ↦ ψ(t) conj φ(t-x)` is the tensor product `(s,t) ↦ conj φ(s) ψ(t)` (`prodSMulCLM`) composed with the linear automorphism `(x,t) ↦ (t-x,t)`; then the partial Fourier transform in `t` (`partialFourierSnd`), then the linear isometry of `Phase d` with `WithLp 2 (Rd × Rd)`.
+* `exists_stftCLM`: `V_φ ψ(x,ξ) = ∫ ψ(t) conj φ(t-x) e^{-2πi ξ·t} dt`. The function `(x,t) ↦ ψ(t) conj φ(t-x)` is the tensor product `(s,t) ↦ conj φ(s) ψ(t)` (`prodSMulCLM`) composed with the linear automorphism `(x,t) ↦ (t-x,t)`; then the partial Fourier transform in `t` (`partialFourierSnd`, on `WithLp 2 (E × D)`, while `prodSMulCLM` is on `D × E`: a linear equivalence is needed in between), then the linear isometry of `Phase d` with `WithLp 2 (Rd × Rd)`.
 * `exists_synthesisCLM`: `SΨ(t) = ∫ G(x,t) dx`, `G(x,t) = (𝓕₂Ψ)(x,t) conj φ(t-x)`; `𝓕₂` the partial Fourier transform in `ξ`; the factor `conj φ(t-x)` has temperate growth in `(x,t)`; `∫ G(x,t) dx` is the partial Fourier transform in `x` at the frequency `0`, that is the composition with the affine embedding `t ↦ (0,t)`.
 
 ## `Feichtinger`
@@ -49,6 +49,7 @@ Coordinates of the phase space; `toProd` is measure preserving (`EuclideanSpace.
 * `modPairing_eq_of_ne_zero`: (19) with `g = φ'`, and `modStft_schwartz`.
 * `enorm_distStft_le_modStft`: (19) with `h = π(z)φ`. `exists_eLpNorm_modStft_equiv`: Young with the two pointwise estimates. `eq_zero_of_modStft_eq_zero`: from it.
 * **`exists_distShift`**: `f'(ψ) = f(s ↦ e^{2πi ξ·(s+x)} ψ(s+x))`, a continuous linear map of `𝓢` composed with `f`.
+* `distShift_distShift`, `distShift_distShift_neg`: compare the transforms (`eq_of_distStft_eq`).
 * `modStft_distShift`: insert `V_φ(π(z)f)(v) = phase · V_φ f(v-z)` in the integral of the pairing, substitute, and use (7), as in `stft_tfShift`.
 
 ## `WeakStar`
