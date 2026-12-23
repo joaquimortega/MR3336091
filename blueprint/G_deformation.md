@@ -12,3 +12,6 @@
 * **Lemma 6.8**: as in the paper, `Loc.IsLipschitzDeformation.{weakConv_iff,isWeakLimitSet,isWeakLimitSet_of_isRelativelyDense}` and `mem_weakLimits_iff`.
 
 ## Implementation notes
+* `weakConv`, `lemma6_7a`, `eventually_injOn` go through the equivalences of `Sets.lean` and the lemmas of `Loc.WeakSets`; `lemma6_7a` uses `Loc.IsLipschitzDeformation.exists_le_dist` (same argument, constant `min 1 (δ/2)`).
+* `lemma6_7b` uses `Loc.IsLipschitzDeformation.exists_encard_le` (the (L2) argument) instead of the finite union of separated sets; `exists_isRelSep` is the alternative written above.
+* In Morrey the finite exponent is `n+1` for `p = ∞` and `p` itself otherwise; the balls are `B_{3/2}(x)` and `B₂(x)`.
