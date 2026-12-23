@@ -140,18 +140,18 @@ private theorem memMod_of_isRepresentedBy (hφ : φ ≠ 0) {h : Rd d → ℂ} (h
   have h7 := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h5
   simpa [Function.comp_def] using h7
 
+/-- If `H` is the function `h`, the pairing of distributions with `H` is the pairing with `h`. -/
 private theorem distPairing_eq_modPairing {f H : 𝓢'(Rd d, ℂ)} {h : Rd d → ℂ}
     (hH : IsRepresentedBy H h) : distPairing φ f H = modPairing φ f h := by
   simp only [distPairing, modPairing, hH.distStft_eq]
 
-private theorem not_ae_eq_zero_of_ne_zero {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) :
-    ¬ ⇑φ =ᵐ[volume] 0 := fun h ↦
-  hφ (SchwartzMap.ext (congrFun ((φ.continuous.ae_eq_iff_eq volume continuous_zero).1 h)))
-
+/-- For the auxiliary window itself, `V_φ f` defined by the pairing is the transform of the
+distribution. -/
 private theorem modStft_window (hφ : φ ≠ 0) (f : 𝓢'(Rd d, ℂ)) :
     modStft φ φ f = distStft φ f :=
   funext fun z ↦ modStft_schwartz hφ φ f z
 
+/-- For `f ∈ M¹` the transform `V_φ f` is integrable. -/
 private theorem integrable_distStft {f : 𝓢'(Rd d, ℂ)} (hf : MemMod φ 1 f) :
     Integrable (distStft φ f) :=
   memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hf)
@@ -326,7 +326,7 @@ theorem exists_subseq_tendstoUniformlyOn (hφ : φ ≠ 0) {p : ℝ≥0∞} (hp :
     have e : (fun n ↦ ⇑(Fs n)) = fun n ↦ modStft φ φ (fs n) :=
       funext fun n ↦ (modStft_window hφ _).symm
     rw [e]
-    exact equicontinuous_modStft hφ (isFeichtinger_schwartz φ) hfs' 
+    exact equicontinuous_modStft hφ (isFeichtinger_schwartz φ) hfs'
   obtain ⟨G, k, hk, hlim⟩ := ArzelaAscoli.exists_strictMono_tendsto heq fun z ↦
     ⟨closedBall 0 R, isCompact_closedBall _ _, fun n ↦ mem_closedBall_zero_iff.2 (hb n z)⟩
   have hu : ∀ K : Set (Phase d), IsCompact K →
@@ -352,14 +352,8 @@ theorem exists_subseq_tendstoUniformlyOn (hφ : φ ≠ 0) {p : ℝ≥0∞} (hp :
       have h1 : Integrable (fun w ↦ ‖stft φ φ (z - w)‖) :=
         ((isFeichtinger_schwartz φ).2.comp_sub_left z).norm
       simpa only [norm_stft_tfShift] using h1
-    have hc : Continuous (fun w : Phase d ↦ stft φ (tfShift w φ) z) := by
-      simp only [stft_tfShift]
-      have hp' : Continuous (Phase.pos (d := d)) :=
-        continuous_fst.comp (Phase.toProd d).continuous
-      have hq : Continuous (Phase.freq (d := d)) :=
-        continuous_snd.comp (Phase.toProd d).continuous
-      have hs := continuous_stft hφ2 hφ2
-      fun_prop
+    have hc : Continuous (fun w : Phase d ↦ stft φ (tfShift w φ) z) :=
+      (continuous_stft_tfShift hφ2 hφ2).comp (continuous_id.prodMk continuous_const)
     have hlimI : Tendsto (fun n ↦ ∫ w, distStft φ (fs (k n)) w * stft φ (tfShift w φ) z) atTop
         (𝓝 (∫ w, G w * stft φ (tfShift w φ) z)) := by
       refine tendsto_integral_of_dominated_convergence
@@ -417,11 +411,8 @@ private theorem exists_synthesis_tfShift (φ : 𝓢(Rd d, ℂ)) (Ψ : 𝓢(Phase
     refine integral_congr_ae (.of_forall fun z ↦ ?_)
     simp only [h2, conjShift_apply, map_mul, Complex.conj_conj]
   refine ⟨k, hkt, fun w ↦ ?_⟩
-  have := φ.memLp 2 two_ne_zero
   obtain ⟨B, -, hB⟩ := φ.decay 0 0
   have hB' (t : Rd d) : ‖φ t‖ ≤ B := by simpa using hB t
-  have hp : Continuous (Phase.pos (d := d)) := continuous_fst.comp (Phase.toProd d).continuous
-  have hq : Continuous (Phase.freq (d := d)) := continuous_snd.comp (Phase.toProd d).continuous
   have hF : Integrable (Function.uncurry fun (t : Rd d) (z : Phase d) ↦
       Ψ z * tfShift z φ t * conj (tfShift w φ t)) (volume.prod volume) := by
     have hi : Integrable (fun t ↦ B * ‖tfShift w φ t‖) :=
@@ -448,24 +439,14 @@ private theorem exists_synthesis_tfShift (φ : 𝓢(Rd d, ℂ)) (Ψ : 𝓢(Phase
   refine integral_congr_ae (.of_forall fun z ↦ ?_)
   simp only [mul_assoc, integral_const_mul, stft]
 
-/-- Tonelli for a convolution. -/
-private theorem lintegral_lintegral_mul_sub {F G : Phase d → ℝ≥0∞} (hF : Measurable F)
-    (hG : Measurable G) :
-    ∫⁻ w, ∫⁻ z, F z * G (w - z) = (∫⁻ z, F z) * ∫⁻ w, G w := by
-  rw [lintegral_lintegral_swap (by fun_prop), ← lintegral_mul_const _ hF]
-  refine lintegral_congr fun z ↦ ?_
-  rw [lintegral_const_mul _ (by fun_prop), lintegral_sub_right_eq_self G z]
-
 /-- The Schwartz class is dense in `M¹`. -/
 private theorem exists_schwartz_eLpNorm_stft_sub_le (hφ : φ ≠ 0) {h : Rd d → ℂ}
     (hh : IsFeichtinger h) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ k : 𝓢(Rd d, ℂ), eLpNorm (stft φ (h - k)) 1 ≤ ε := by
   have hφ2 := φ.memLp 2 two_ne_zero
-  set N : ℂ := ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) with hNdef
+  set N : ℂ := ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ)
   have hN : N ≠ 0 := Complex.ofReal_ne_zero.2 (integral_norm_sq_pos_of_ne_zero hφ).ne'
-  have hφφ : ∫ t, φ t * conj (φ t) = N := by
-    rw [hNdef, ← integral_complex_ofReal]
-    simp only [Complex.mul_conj', Complex.ofReal_pow]
+  have hφφ : ∫ t, φ t * conj (φ t) = N := integral_mul_conj_self φ
   have hi : Integrable (stft φ h) := (isFeichtinger_iff hφ hh.1).1 hh
   set Φ := ∫⁻ w, ‖stft φ φ w‖ₑ
   have hΦt : Φ ≠ ∞ := (isFeichtinger_schwartz φ).2.2.ne
@@ -494,14 +475,8 @@ private theorem exists_schwartz_eLpNorm_stft_sub_le (hφ : φ ≠ 0) {h : Rd d �
     have e : h - ⇑(N⁻¹ • k₀) = h + (-N⁻¹) • ⇑k₀ := by
       funext t
       simp [sub_eq_add_neg]
-    have hc : Continuous (fun z : Phase d ↦ stft φ (tfShift z φ) w) := by
-      simp only [stft_tfShift]
-      have hp : Continuous (Phase.pos (d := d)) :=
-        continuous_fst.comp (Phase.toProd d).continuous
-      have hq : Continuous (Phase.freq (d := d)) :=
-        continuous_snd.comp (Phase.toProd d).continuous
-      have hs := continuous_stft hφ2 hφ2
-      fun_prop
+    have hc : Continuous (fun z : Phase d ↦ stft φ (tfShift z φ) w) :=
+      (continuous_stft_tfShift hφ2 hφ2).comp (continuous_id.prodMk continuous_const)
     have hbd (z : Phase d) : ‖stft φ (tfShift z φ) w‖ ≤
         (eLpNorm φ 2 * eLpNorm φ 2).toReal := by
       rw [norm_stft_tfShift, ← toReal_eNorm]
@@ -526,7 +501,7 @@ private theorem exists_schwartz_eLpNorm_stft_sub_le (hφ : φ ≠ 0) {h : Rd d �
     rw [hpt, eNorm_mul]
     refine mul_le_mul_right ((eNorm_integral_le_lintegral_eNorm _).trans_eq
       (lintegral_congr fun z ↦ ?_)) _
-    rw [eNorm_mul, ← ofReal_norm (stft φ (tfShift z φ) w), norm_stft_tfShift, ofReal_norm]
+    rw [eNorm_mul, enorm_stft_tfShift]
   rw [eLpNorm_one_eq_lintegral_eNorm hsm]
   refine (lintegral_mono hle).trans ?_
   rw [lintegral_const_mul' _ _ eNorm_ne_top,
@@ -649,8 +624,10 @@ private theorem integrable_of_forall_schwartz {F : Phase d → ℂ} (hF : Contin
 private def conjS : 𝓢(Rd d, ℂ) →L[ℝ] 𝓢(Rd d, ℂ) :=
   SchwartzMap.postcompCLM (𝕜 := ℝ) (Complex.conjCLE : ℂ →L[ℝ] ℂ)
 
+/-- The values of `conjS ψ` are the conjugates of those of `ψ`. -/
 private theorem coe_conjS (ψ : 𝓢(Rd d, ℂ)) : ⇑(conjS ψ) = fun t ↦ conj (ψ t) := rfl
 
+/-- Conjugation of Schwartz functions is an involution. -/
 private theorem conjS_conjS (ψ : 𝓢(Rd d, ℂ)) : conjS (conjS ψ) = ψ :=
   SchwartzMap.ext fun _ ↦ Complex.conj_conj _
 
@@ -658,11 +635,13 @@ private theorem conjS_conjS (ψ : 𝓢(Rd d, ℂ)) : conjS (conjS ψ) = ψ :=
 private def distS : 𝓢(Rd d, ℂ) →L[ℂ] 𝓢'(Rd d, ℂ) :=
   SchwartzMap.toTemperedDistributionCLM (Rd d) ℂ volume
 
+/-- The distribution `distS k` is the function `k`. -/
 private theorem isRepresentedBy_distS (k : 𝓢(Rd d, ℂ)) : IsRepresentedBy (distS k) k := fun ψ ↦ by
   rw [distS]
   refine (SchwartzMap.toTemperedDistributionCLM_apply_apply volume k ψ).trans ?_
   simp only [smul_eq_mul, mul_comm]
 
+/-- Schwartz functions belong to `M⁰`. -/
 private theorem memModZero_distS (hφ : φ ≠ 0) (k : 𝓢(Rd d, ℂ)) : MemModZero φ (distS k) :=
   (memMod_of_isRepresentedBy hφ (isFeichtinger_schwartz k) (isRepresentedBy_distS k)).2
 
@@ -866,8 +845,7 @@ private theorem memMod_one_of_bound_zero (hφ : φ ≠ 0) (l : 𝓢'(Rd d, ℂ) 
   refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
   rw [hΦ, ← lintegral_sub_left_eq_self (fun z ↦ ‖stft φ φ z‖ₑ) w]
   refine lintegral_mono fun z ↦ ?_
-  rw [eNorm_mul, ← ofReal_norm (Ψ' z), ← ofReal_norm (stft φ (tfShift z φ) w),
-    norm_stft_tfShift, ofReal_norm (stft φ φ (w - z))]
+  rw [eNorm_mul, ← ofReal_norm (Ψ' z), enorm_stft_tfShift]
   refine mul_le_of_le_one_left zero_le (ENNReal.ofReal_le_one.2 ?_)
   rw [h2, RCLike.norm_conj]
   exact hΨ z

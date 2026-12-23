@@ -22,6 +22,9 @@ the condition `V_g g ∈ L¹` is equivalent to `V_φ g ∈ L¹` for every Schwar
 * Where a fixed window `φ` is needed, any nonzero Schwartz function is used, not a Gaussian.
 * The amalgam estimates are first proved for suprema (`Loc.amalgamNorm`), and Lemma 2.1 (a), which
   has essential suprema, follows.
+* **Deviation from the paper.** The modulus of continuity (20) as printed is at least `2`
+  (`two_le_printedModulusM1`); the corrected modulus `modulusM1` tends to `0`
+  (`tendsto_modulusM1`).
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -33,8 +36,9 @@ namespace GaborDeformation
 
 variable {d : ℕ}
 
-/-- Tonelli's theorem for the integral of a convolution. -/
-private theorem lintegral_lintegral_mul_sub {a b : Phase d → ℝ≥0∞} (ha : Measurable a)
+/-- Tonelli's theorem: the integral of the convolution of two nonnegative functions on the phase
+space is the product of their integrals. -/
+theorem lintegral_lintegral_mul_sub {a b : Phase d → ℝ≥0∞} (ha : Measurable a)
     (hb : Measurable b) :
     ∫⁻ z, ∫⁻ w, a w * b (z - w) = (∫⁻ w, a w) * ∫⁻ z, b z := by
   have hm : Measurable fun q : Phase d × Phase d ↦ a q.2 * b (q.1 - q.2) :=
@@ -53,7 +57,7 @@ theorem enorm_stft_mul_le {g f k h : Rd d → ℂ} (hg : MemLp g 2) (hf : MemLp 
     ‖stft h f z‖ₑ * ‖∫ t, k t * conj (g t)‖ₑ ≤ ∫⁻ w, ‖stft g f w‖ₑ * ‖stft h k (z - w)‖ₑ := by
   rw [← eNorm_mul, ← integral_stft_mul_stft hg hf hk hh z]
   refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun w ↦ ?_)
-  rw [eNorm_mul, ← ofReal_norm (stft h (tfShift w k) z), norm_stft_tfShift, ofReal_norm]
+  rw [eNorm_mul, enorm_stft_tfShift]
 
 /-- The convolution of a function of `L¹` with one of `W(L^∞, L¹)` is in `W(L^∞, L¹)`, for
 suprema. -/
@@ -66,31 +70,9 @@ theorem lintegral_iSup_lconvolution_le {F G : Phase d → ℝ≥0∞} (hF : Meas
   refine (lintegral_mono h₁).trans_eq ?_
   exact lintegral_lintegral_mul_sub hF (Loc.measurable_sup1 G)
 
-theorem isFeichtinger_schwartz (φ : 𝓢(Rd d, ℂ)) : IsFeichtinger φ := by
-  obtain ⟨V, hV⟩ := exists_stftCLM φ
-  exact ⟨φ.memLp 2 two_ne_zero, hV φ ▸ (V φ).integrable⟩
-
-private theorem integrable_stft_schwartz (φ ψ : 𝓢(Rd d, ℂ)) : Integrable (stft φ ψ) := by
-  obtain ⟨V, hV⟩ := exists_stftCLM φ
-  exact hV ψ ▸ (V ψ).integrable
-
-private theorem not_ae_eq_zero {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) : ¬ ⇑φ =ᵐ[volume] 0 :=
-  fun h ↦ hφ (DFunLike.coe_injective
-    ((Continuous.ae_eq_iff_eq volume φ.continuous continuous_zero).1 h))
-
-/-- A function of `L²` that is not `0` has a nonzero product with its conjugate. -/
-private theorem integral_mul_conj_ne_zero {g : Rd d → ℂ} (hg : MemLp g 2)
-    (h0 : ¬ g =ᵐ[volume] 0) : ∫ t, g t * conj (g t) ≠ 0 := by
-  intro h
-  have h₁ : inner ℂ (hg.toLp g) (hg.toLp g) = ∫ t, g t * conj (g t) := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hg.coeFn_toLp] with t ht
-    rw [ht, RCLike.inner_apply]
-  rw [h, inner_self_eq_zero] at h₁
-  refine h0 (hg.coeFn_toLp.symm.trans ?_)
-  rw [h₁]
-  exact Lp.coeFn_zero _ _ _
+/-- Schwartz functions belong to `M¹(ℝ^d)`. -/
+theorem isFeichtinger_schwartz (φ : 𝓢(Rd d, ℂ)) : IsFeichtinger φ :=
+  ⟨φ.memLp 2 two_ne_zero, memLp_one_iff_integrable.1 (memLp_stft_schwartz φ φ 1 one_ne_zero)⟩
 
 /-- A function of `L²` that is orthogonal to all Schwartz functions vanishes. -/
 private theorem exists_schwartz_integral_ne_zero {g : Rd d → ℂ} (hg : MemLp g 2)
@@ -125,6 +107,7 @@ private theorem integrable_of_enorm_mul_le {u a b : Phase d → ℂ} (hu : Conti
   have h₂ : (∫⁻ z, ‖u z‖ₑ) * c < ∞ := h₁.trans_lt (ENNReal.mul_lt_top hai.2 hbi.2)
   exact ENNReal.lt_top_of_mul_ne_top_left h₂.ne hc
 
+/-- The integrability of `V_g f` implies that of `V_f g`. -/
 private theorem integrable_stft_swap {g f : Rd d → ℂ} (hg : MemLp g 2) (hf : MemLp f 2)
     (h : Integrable (stft g f)) : Integrable (stft f g) :=
   h.comp_neg.congr' (continuous_stft hf hg).aestronglyMeasurable
@@ -146,20 +129,23 @@ theorem isFeichtinger_iff {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) {g : Rd d → 
     obtain ⟨k, hk⟩ := exists_schwartz_integral_ne_zero hg h0
     have hk2 : MemLp k 2 := k.memLp 2 two_ne_zero
     exact integrable_of_enorm_mul_le (continuous_stft hφ2 hg) (continuous_stft hg hg)
-      (continuous_stft hφ2 hk2) hgg (integrable_stft_schwartz φ k) (eNorm_ne_zero.2 hk)
+      (continuous_stft hφ2 hk2) hgg
+      (memLp_one_iff_integrable.1 (memLp_stft_schwartz φ k 1 one_ne_zero)) (eNorm_ne_zero.2 hk)
       (enorm_stft_mul_le hg hg hk2 hφ2)
   · intro h
     refine ⟨hg, integrable_of_enorm_mul_le (continuous_stft hg hg) (continuous_stft hφ2 hg)
       (continuous_stft hg hφ2) h (integrable_stft_swap hφ2 hg h)
-      (eNorm_ne_zero.2 (integral_mul_conj_ne_zero hφ2 (not_ae_eq_zero hφ)))
+      (eNorm_ne_zero.2 (integral_mul_conj_self_ne_zero hφ))
       (enorm_stft_mul_le hφ2 hg hφ2 hg)⟩
 
+/-- `M¹` is closed under equality almost everywhere. -/
 theorem IsFeichtinger.congr {g h : Rd d → ℂ} (hg : IsFeichtinger g) (h' : g =ᵐ[volume] h) :
     IsFeichtinger h := by
   refine ⟨hg.1.ae_eq h', ?_⟩
   rw [← stft_congr h' h']
   exact hg.2
 
+/-- `M¹` is invariant under time–frequency shifts. -/
 theorem IsFeichtinger.tfShift {g : Rd d → ℂ} (hg : IsFeichtinger g) (z : Phase d) :
     IsFeichtinger (tfShift z g) := by
   obtain ⟨φ, hφ, -⟩ := exists_schwartz_eLpNorm_two_eq_one d
@@ -169,6 +155,7 @@ theorem IsFeichtinger.tfShift {g : Rd d → ℂ} (hg : IsFeichtinger g) (z : Pha
     (continuous_stft (φ.memLp 2 two_ne_zero) hz).aestronglyMeasurable (.of_forall fun w ↦ ?_)
   rw [norm_stft_tfShift]
 
+/-- `M¹` is closed under sums. -/
 theorem IsFeichtinger.add {g h : Rd d → ℂ} (hg : IsFeichtinger g) (hh : IsFeichtinger h) :
     IsFeichtinger (g + h) := by
   obtain ⟨φ, hφ, -⟩ := exists_schwartz_eLpNorm_two_eq_one d
@@ -178,6 +165,7 @@ theorem IsFeichtinger.add {g h : Rd d → ℂ} (hg : IsFeichtinger g) (hh : IsFe
   rw [e]
   exact ((isFeichtinger_iff hφ hg.1).1 hg).add ((isFeichtinger_iff hφ hh.1).1 hh)
 
+/-- `M¹` is closed under multiplication by scalars. -/
 theorem IsFeichtinger.const_smul {g : Rd d → ℂ} (hg : IsFeichtinger g) (c : ℂ) :
     IsFeichtinger (c • g) := by
   obtain ⟨φ, hφ, -⟩ := exists_schwartz_eLpNorm_two_eq_one d
@@ -235,7 +223,7 @@ private theorem amalgamNorm_stft_lt_top {g f : Rd d → ℂ} (hg : IsFeichtinger
   obtain ⟨φ, hφ, -⟩ := exists_schwartz_eLpNorm_two_eq_one d
   have hφ2 : MemLp φ 2 := φ.memLp 2 two_ne_zero
   have hc : ‖∫ t, φ t * conj (φ t)‖ₑ ≠ 0 :=
-    eNorm_ne_zero.2 (integral_mul_conj_ne_zero hφ2 (not_ae_eq_zero hφ))
+    eNorm_ne_zero.2 (integral_mul_conj_self_ne_zero hφ)
   have hff := (isFeichtinger_iff hφ hf.1).1 hf
   have hgs := integrable_stft_swap hφ2 hg.1 ((isFeichtinger_iff hφ hg.1).1 hg)
   have h₁ : Loc.amalgamNorm (fun z ↦ ‖stft φ f z‖ₑ) < ∞ := by
@@ -267,7 +255,7 @@ theorem lintegral_iSup_stft_sq_lt_top {g f : Rd d → ℂ} (hg : IsFeichtinger g
   have hφ2 : MemLp φ 2 := φ.memLp 2 two_ne_zero
   set c := ‖∫ t, φ t * conj (φ t)‖ₑ
   have hc : c ≠ 0 :=
-    eNorm_ne_zero.2 (integral_mul_conj_ne_zero hφ2 (not_ae_eq_zero hφ))
+    eNorm_ne_zero.2 (integral_mul_conj_self_ne_zero hφ)
   set F : Phase d → ℝ≥0∞ := fun w ↦ ‖stft φ f w‖ₑ with hF_def
   set G := Loc.sup1 fun w ↦ ‖stft g φ w‖ₑ
   set u := Loc.sup1 fun w ↦ ‖stft g f w‖ₑ
@@ -304,6 +292,7 @@ theorem lintegral_iSup_stft_sq_lt_top {g f : Rd d → ℂ} (hg : IsFeichtinger g
   refine (lintegral_mono fun x ↦ iSup₂_le fun y hy ↦ ?_).trans_lt h₄
   exact pow_le_pow_left (Loc.le_sup1_of_mem_ball (fun w ↦ ‖stft g f w‖ₑ) hy) 2
 
+/-- The transform of a difference of functions of `L²` is the difference of the transforms. -/
 private theorem stft_sub_right {g f h : Rd d → ℂ} (hg : MemLp g 2) (hf : MemLp f 2)
     (hh : MemLp h 2) (z : Phase d) : stft g (f - h) z = stft g f z - stft g h z := by
   rw [sub_eq_add_neg f, ← neg_one_smul ℂ h, stft_add_right hg hf (hh.const_smul _),
@@ -331,8 +320,7 @@ theorem tendsto_eLpNorm_stft_tfShift_sub {h g : Rd d → ℂ} (hh : IsFeichtinge
     refine .of_forall fun v ↦ ?_
     rw [stft_sub_right hh.1 (memLp_tfShift hg.1 w) (memLp_tfShift hg.1 z)]
     refine (eNorm_sub_le).trans ?_
-    rw [← ofReal_norm (stft h (tfShift w g) v), ← ofReal_norm (stft h (tfShift z g) v),
-      norm_stft_tfShift, norm_stft_tfShift, ofReal_norm, ofReal_norm]
+    rw [enorm_stft_tfShift, enorm_stft_tfShift]
     refine add_le_add (Loc.le_sup1_of_mem_ball (fun v ↦ ‖stft h g v‖ₑ) ?_) le_rfl
     rwa [mem_ball, dist_sub_left]
   · have h₁ : ∫⁻ v, S (v - z) + ‖stft h g (v - z)‖ₑ =
@@ -375,6 +363,7 @@ private theorem one_le_eLpNorm_stft_self {g : Rd d → ℂ} (hg : MemLp g 2)
   rw [ENNReal.rpow_two, sq]
   exact (mul_le_mul' h₃ le_rfl).trans_eq (one_mul _)
 
+/-- `‖(0, η)‖ = ‖η‖`. -/
 private theorem Phase.norm_mk_zero (η : Rd d) : ‖Phase.mk 0 η‖ = ‖η‖ := by
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
   rw [Phase.norm_sq, Phase.pos_mk, Phase.freq_mk, norm_zero]

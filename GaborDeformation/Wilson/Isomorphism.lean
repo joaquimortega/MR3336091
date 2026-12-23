@@ -33,6 +33,7 @@ variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)} {g : 𝓢(Rd d, ℂ)} {Γ : Set (Phase
 /-- The reflection `(x, ξ) ↦ (x, σ ξ)` of the phase space. -/
 def reflectFreq (σ : Fin d → ℤˣ) (z : Phase d) : Phase d := Phase.mk z.pos (reflect σ z.freq)
 
+/-- A ball of radius `1` contains at most `7^{2d}` indices of a Wilson basis. -/
 private theorem IsWilsonBasis.encard_le (hw : IsWilsonBasis g Γ w) (x : Phase d) :
     (Γ ∩ ball x 1).encard ≤ (7 ^ (2 * d) : ℕ) := by
   have hint : ∀ z ∈ Γ, ∀ j : Fin d ⊕ Fin d, (⌊2 * z j⌋ : ℝ) = 2 * z j := by
@@ -83,15 +84,18 @@ private theorem IsWilsonBasis.encard_le (hw : IsWilsonBasis g Γ w) (x : Phase d
       linarith
   rwa [encard_coe_eq_coe_finsetCard, ht] at h
 
+/-- The index set of a Wilson basis is relatively separated. -/
 theorem IsWilsonBasis.isRelativelySeparated (hw : IsWilsonBasis g Γ w) :
     IsRelativelySeparated Γ :=
   (iSup_le hw.encard_le).trans_lt (ENat.natCast_lt_top _)
 
+/-- The index set of a Wilson basis is relatively separated, with constant `7^{2d}`. -/
 private theorem IsWilsonBasis.isRelSep (hw : IsWilsonBasis g Γ w) :
     Loc.IsRelSep (7 ^ (2 * d)) ((↑) : Γ → Phase d) := fun z ↦ by
   rw [← Subtype.val_injective.encard_image, Subtype.image_preimage_coe]
   exact hw.encard_le z
 
+/-- Reflections of the frequencies are isometries. -/
 private theorem dist_reflectFreq (σ : Fin d → ℤˣ) (a b : Phase d) :
     dist (reflectFreq σ a) (reflectFreq σ b) = dist a b := by
   rw [EuclideanSpace.dist_eq, EuclideanSpace.dist_eq, Fintype.sum_sum_type, Fintype.sum_sum_type]
@@ -103,6 +107,7 @@ private theorem dist_reflectFreq (σ : Fin d → ℤˣ) (a b : Phase d) :
     rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
   rw [h, h, Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, h1, one_mul]
 
+/-- Reflections of the frequencies are involutions. -/
 private theorem reflectFreq_reflectFreq (σ : Fin d → ℤˣ) (a : Phase d) :
     reflectFreq σ (reflectFreq σ a) = a := by
   ext j
@@ -111,6 +116,7 @@ private theorem reflectFreq_reflectFreq (σ : Fin d → ℤˣ) (a : Phase d) :
   · change ((σ i : ℤ) : ℝ) * (((σ i : ℤ) : ℝ) * a (Sum.inr i)) = a (Sum.inr i)
     rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
 
+/-- Reflections of the frequencies preserve relative separation. -/
 private theorem isRelSep_reflectFreq {J : Type*} {N : ℕ} {y : J → Phase d} (hy : Loc.IsRelSep N y)
     (σ : Fin d → ℤˣ) : Loc.IsRelSep N fun j ↦ reflectFreq σ (y j) := by
   intro z
@@ -121,6 +127,7 @@ private theorem isRelSep_reflectFreq {J : Type*} {N : ℕ} {y : J → Phase d} (
   rw [h]
   exact hy _
 
+/-- The functions of a Wilson basis are in `L²`. -/
 private theorem IsWilsonBasis.memLp (hw : IsWilsonBasis g Γ w) (γ : Γ) : MemLp (w γ) 2 := by
   obtain ⟨α, C, -, h⟩ := hw.exists_coeff
   rw [h γ]
@@ -163,18 +170,12 @@ private theorem IsWilsonBasis.hasSum_inner (hw : IsWilsonBasis g Γ w) {h k : Rd
     (hh : MemLp h 2) (hk : MemLp k 2) :
     HasSum (fun γ ↦ (∫ t, h t * conj (w γ t)) * ∫ t, w γ t * conj (k t))
       (∫ t, h t * conj (k t)) := by
-  have hinner : ∀ {a b : Rd d → ℂ} (ha : MemLp a 2) (hb : MemLp b 2),
-      inner ℂ (ha.toLp a) (hb.toLp b) = ∫ t, b t * conj (a t) := fun ha hb ↦ by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [ha.coeFn_toLp, hb.coeFn_toLp] with t h1 h2
-    rw [h1, h2, RCLike.inner_apply]
   set v : Γ → Lp ℂ 2 (volume : Measure (Rd d)) := fun γ ↦ (hw.memLp γ).toLp (w γ)
   have hv : Orthonormal ℂ v := by
     classical
     rw [orthonormal_iff_ite]
     intro γ γ'
-    rw [hinner]
+    rw [inner_toLp_eq_integral_mul_conj]
     split_ifs with h'
     · subst h'
       exact hw.integral_sq γ
@@ -184,7 +185,7 @@ private theorem IsWilsonBasis.hasSum_inner (hw : IsWilsonBasis g Γ w) {h k : Rd
     rw [Submodule.mem_orthogonal] at hu
     have h0 : ∀ γ, ∫ t, u t * conj (w γ t) = 0 := fun γ ↦ by
       have h1 := hu _ (Submodule.subset_span ⟨γ, rfl⟩)
-      rwa [← Lp.toLp_coeFn u (Lp.memLp u), hinner] at h1
+      rwa [← Lp.toLp_coeFn u (Lp.memLp u), inner_toLp_eq_integral_mul_conj] at h1
     have h2 := hw.parseval u (Lp.memLp u)
     simp only [h0, eNorm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
       tsum_zero] at h2
@@ -192,7 +193,7 @@ private theorem IsWilsonBasis.hasSum_inner (hw : IsWilsonBasis g Γ w) {h k : Rd
       ENNReal.toReal_zero]
   have := (HilbertBasis.mkOfOrthogonalEqBot hv hbot).hasSum_inner_mul_inner
     (hk.toLp k) (hh.toLp h)
-  simp only [HilbertBasis.coe_mkOfOrthogonalEqBot, v, hinner] at this
+  simp only [HilbertBasis.coe_mkOfOrthogonalEqBot, v, inner_toLp_eq_integral_mul_conj] at this
   exact this.congr_fun fun γ ↦ mul_comm _ _
 
 /-- The synthesis of the Wilson coefficients of `f ∈ M^∞` is `f`. -/

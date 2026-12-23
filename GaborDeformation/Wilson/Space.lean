@@ -42,26 +42,18 @@ structure IsWilsonBasis {d : ℕ} (g : Rd d → ℂ) (Γ : Set (Phase d)) (w : �
 
 namespace Wilson
 
-private theorem memLp_lineFunC (q : Index) : MemLp (fun x ↦ (lineFun q x : ℂ)) 2 := by
-  have hc : Continuous (lineFun q) := by
-    have : Continuous window := contDiff_window.continuous
-    unfold lineFun
-    split_ifs <;> fun_prop
-  refine (Complex.continuous_ofReal.comp hc).memLp_of_hasCompactSupport ?_
-  refine HasCompactSupport.comp_left (g := fun y : ℝ ↦ (y : ℂ)) ?_ Complex.ofReal_zero
-  exact (hasCompactSupport_window.comp_homeomorph
-    (Homeomorph.subRight ((q.val.1 : ℝ) / 2))).mul_right
-
 /-- The classes in `L²` of the functions of the line. -/
-private def lineLp (q : Index) : Lp ℂ 2 (volume : Measure ℝ) := (memLp_lineFunC q).toLp _
+private def lineLp (q : Index) : Lp ℂ 2 (volume : Measure ℝ) := (memLp_lineFun q).toLp _
 
+/-- The scalar product with a function of the system is the integral against it. -/
 private theorem inner_lineLp (q : Index) (h : Lp ℂ 2 (volume : Measure ℝ)) :
     inner ℂ (lineLp q) h = ∫ x, h x * lineFun q x := by
   rw [L2.inner_def]
   refine integral_congr_ae ?_
-  filter_upwards [(memLp_lineFunC q).coeFn_toLp] with x hx
+  filter_upwards [(memLp_lineFun q).coeFn_toLp] with x hx
   rw [lineLp, hx, RCLike.inner_apply, Complex.conj_ofReal]
 
+/-- The classes of the functions of the line are orthonormal. -/
 private theorem orthonormal_lineLp : Orthonormal ℂ lineLp := by
   classical
   rw [orthonormal_iff_ite]
@@ -69,11 +61,12 @@ private theorem orthonormal_lineLp : Orthonormal ℂ lineLp := by
   have h : inner ℂ (lineLp q) (lineLp r) = ((∫ x, lineFun q x * lineFun r x : ℝ) : ℂ) := by
     rw [inner_lineLp, ← integral_complex_ofReal]
     refine integral_congr_ae ?_
-    filter_upwards [(memLp_lineFunC r).coeFn_toLp] with x hx
+    filter_upwards [(memLp_lineFun r).coeFn_toLp] with x hx
     rw [lineLp, hx, Complex.ofReal_mul, mul_comm]
   rw [h, integral_lineFun_mul_lineFun]
   split_ifs <;> simp
 
+/-- Only `0` is orthogonal to all the functions of the line. -/
 private theorem orthogonal_lineLp : (Submodule.span ℂ (range lineLp))ᗮ = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun h hh ↦ ?_
   rw [Submodule.mem_orthogonal] at hh
@@ -94,6 +87,7 @@ private def point {d : ℕ} (k : Fin d → Index) : Phase d :=
   Phase.mk (WithLp.toLp 2 fun i ↦ ((k i).val.1 : ℝ) / 2)
     (WithLp.toLp 2 fun i ↦ ((k i).val.2 : ℝ))
 
+/-- Different multi-indices give different points of the phase space. -/
 private theorem point_injective (d : ℕ) : Function.Injective (point (d := d)) := by
   intro k k' h
   have h1 := congrArg Phase.pos h
@@ -109,11 +103,13 @@ private theorem point_injective (d : ℕ) : Function.Injective (point (d := d)) 
 /-- The tensor product of functions of the line. -/
 private def tensorFun {d : ℕ} (k : Fin d → Index) (t : Rd d) : ℂ := ∏ i, (lineFun (k i) (t i) : ℂ)
 
+/-- The integral over `ℝ^d` with the Euclidean structure is the integral in coordinates. -/
 private theorem integral_comp_ofLp {d : ℕ} (F : (Fin d → ℝ) → ℂ) :
     ∫ t : Rd d, F t.ofLp = ∫ x, F x :=
   (PiLp.volume_preserving_ofLp (Fin d)).integral_comp
     (MeasurableEquiv.toLp 2 (Fin d → ℝ)).symm.measurableEmbedding F
 
+/-- The scalar product of two tensor products is the product of the scalar products. -/
 private theorem integral_tensorFun_mul {d : ℕ} (k k' : Fin d → Index) :
     ∫ t, tensorFun k t * conj (tensorFun k' t)
       = ∏ i, ((∫ x, lineFun (k i) x * lineFun (k' i) x : ℝ) : ℂ) := by
@@ -145,7 +141,7 @@ private theorem tsum_tensorFun {d : ℕ} {f : Rd d → ℂ} (hf : MemLp f 2) :
       refine TauCeti.coeFn_piHilbertBasis_of_ae_eq (fun _ : Fin d ↦ lineBasis)
         (k := k) (f := fun i x ↦ (lineFun (k i) x : ℂ)) fun i ↦ ?_
       rw [lineBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
-      exact (memLp_lineFunC (k i)).coeFn_toLp
+      exact (memLp_lineFun (k i)).coeFn_toLp
     have h2 : ∫ t, f t * conj (tensorFun k t)
         = ∫ x, f' x * conj (∏ i, (lineFun (k i) (x i) : ℂ)) :=
       integral_comp_ofLp fun x ↦ f' x * conj (∏ i, (lineFun (k i) (x i) : ℂ))
@@ -179,6 +175,7 @@ private def coeff (q : Index) (σ : ℤˣ) : ℂ :=
   else if Even (q.val.1 + q.val.2) then √2 / 2
   else ((σ : ℤ) : ℂ) * (-(Complex.I * (√2 / 2)))
 
+/-- The coefficients have modulus at most `1`. -/
 private theorem norm_coeff_le (q : Index) (σ : ℤˣ) : ‖coeff q σ‖ ≤ 1 := by
   have h : √2 / 2 ≤ 1 := by
     rw [div_le_one two_pos, Real.sqrt_le_left zero_le_two]
@@ -214,7 +211,9 @@ private theorem lineFun_eq_sum (q : Index) (x : ℝ) :
   simp only [Units.val_one, Int.cast_one, one_mul, Units.val_neg, Int.cast_neg, neg_mul,
     Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_natCast, h1, h2, lineFun, coeff]
   split_ifs with h0 hp
-  · simp [h0]
+  · simp only [h0, CharP.cast_eq_zero, mul_zero, Complex.cos_zero, Complex.sin_zero,
+      zero_mul]
+    push_cast
     ring
   · push_cast
     ring
@@ -223,6 +222,7 @@ private theorem lineFun_eq_sum (q : Index) (x : ℝ) :
     rw [Complex.I_sq]
     ring
 
+/-- The character of a reflected frequency is the product of the characters of the coordinates. -/
 private theorem exp_inner_reflect {d : ℕ} (σ : Fin d → ℤˣ) (k : Fin d → Index) (t : Rd d) :
     Complex.exp (2 * Real.pi * Complex.I *
         (⟪reflect σ (point k).freq, t⟫ : ℝ)) = ∏ i, Complex.exp (2 * Real.pi * Complex.I *
@@ -247,6 +247,7 @@ private theorem tensorFun_eq_sum {d : ℕ} (g : Rd d → ℂ)
     Finset.prod_mul_distrib, Finset.prod_mul_distrib, mul_assoc]
   congr 3 with i
 
+/-- The tensor product of the windows is a Schwartz function. -/
 private theorem exists_window (d : ℕ) :
     ∃ g : 𝓢(Rd d, ℂ), ∀ t, g t = ∏ i, (window (t i) : ℂ) := by
   have hs : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞)

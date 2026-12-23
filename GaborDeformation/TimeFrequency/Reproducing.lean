@@ -8,6 +8,7 @@ module
 public import GaborDeformation.TimeFrequency.Feichtinger
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Translation
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedJet
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Normed.Operator.Extend
@@ -43,6 +44,8 @@ private def PolyBdd (g : Phase d → 𝓢(Rd d, ℂ)) : Prop :=
   ∀ k n : ℕ, ∃ (C : ℝ) (N : ℕ), 0 ≤ C ∧
     ∀ z, SchwartzMap.seminorm ℂ k n (g z) ≤ C * (1 + ‖z‖) ^ N
 
+/-- The Schwartz seminorm `(k, n)` of the translate of `g` by `a` is at most
+`2^k (p_{k,n}(g) + ‖a‖^k p_{0,n}(g))`. -/
 private lemma seminorm_compSubConstCLM_le (g : 𝓢(Rd d, ℂ)) (a : Rd d) (k n : ℕ) :
     SchwartzMap.seminorm ℂ k n (g.compSubConstCLM ℂ a) ≤
       2 ^ k * (SchwartzMap.seminorm ℂ k n g + ‖a‖ ^ k * SchwartzMap.seminorm ℂ 0 n g) := by
@@ -67,6 +70,8 @@ private lemma seminorm_compSubConstCLM_le (g : 𝓢(Rd d, ℂ)) (a : Rd d) (k n 
         · exact le_seminorm ℂ k n g (y - a)
         · exact norm_iteratedFDeriv_le_seminorm ℂ g n (y - a)
 
+/-- Translating a continuously varying Schwartz function by a continuously varying vector gives a
+continuous family. -/
 private lemma continuous_compSubConstCLM_comp {g : Phase d → 𝓢(Rd d, ℂ)} (hg : Continuous g)
     {a : Phase d → Rd d} (ha : Continuous a) :
     Continuous fun z ↦ (g z).compSubConstCLM ℂ (a z) := by
@@ -92,6 +97,7 @@ private lemma continuous_compSubConstCLM_comp {g : Phase d → 𝓢(Rd d, ℂ)} 
   rw [zero_add] at h3
   exact h3.congr fun z ↦ by rw [map_sub, sub_add_cancel]
 
+/-- A continuous linear map of `𝓢` preserves the polynomial growth of the seminorms. -/
 private lemma PolyBdd.clm {g : Phase d → 𝓢(Rd d, ℂ)} (hg : PolyBdd g)
     (T : 𝓢(Rd d, ℂ) →L[ℂ] 𝓢(Rd d, ℂ)) : PolyBdd fun z ↦ T (g z) := by
   intro k n
@@ -113,6 +119,7 @@ private lemma PolyBdd.clm {g : Phase d → 𝓢(Rd d, ℂ)} (hg : PolyBdd g)
   exact mul_le_mul_of_nonneg_left
     (pow_le_pow_right₀ (by simp) (Finset.le_sup (f := N) hi)) (hC0 i)
 
+/-- Translations by `a z`, with `‖a z‖ ≤ ‖z‖`, preserve the polynomial growth of the seminorms. -/
 private lemma PolyBdd.compSubConst {g : Phase d → 𝓢(Rd d, ℂ)} (hg : PolyBdd g)
     {a : Phase d → Rd d} (ha : ∀ z, ‖a z‖ ≤ ‖z‖) :
     PolyBdd fun z ↦ (g z).compSubConstCLM ℂ (a z) := by
@@ -140,16 +147,10 @@ private lemma smulLeftCLM_exp_eq (ξ : Rd d) (g : 𝓢(Rd d, ℂ)) :
       𝓕⁻ ((𝓕 g).compSubConstCLM ℂ (-ξ)) := by
   have htg : (fun t : Rd d ↦
       Complex.exp (-(2 * Real.pi * Complex.I * (⟪ξ, t⟫ : ℝ)))).HasTemperateGrowth := by
-    have h : (fun t : Rd d ↦ Complex.exp (-(2 * Real.pi * Complex.I * (⟪ξ, t⟫ : ℝ)))) =
-        (fun x : ℝ ↦ Complex.exp (x * Complex.I)) ∘
-          fun t ↦ -(2 * Real.pi) * innerSL ℝ ξ t := by
-      funext t
-      rw [Function.comp_apply, innerSL_apply_apply]
-      congr 1
-      push_cast
-      ring
-    rw [h]
-    exact Complex.hasTemperateGrowth_exp_mul_I.comp (by fun_prop)
+    convert Function.hasTemperateGrowth_exp_inner_mul_I (-(2 * Real.pi) • ξ) using 3
+    rw [real_inner_smul_right, real_inner_comm]
+    push_cast
+    ring
   ext t
   have hg : g t = ∫ v : Rd d, Real.fourierChar ⟪v, t⟫ • (𝓕 g) v := by
     have h : (𝓕⁻ (𝓕 g : 𝓢(Rd d, ℂ)) : 𝓢(Rd d, ℂ)) = g := FourierTransform.fourierInv_fourier_eq g
@@ -168,33 +169,33 @@ private lemma smulLeftCLM_exp_eq (ξ : Rd d) (g : 𝓢(Rd d, ℂ)) :
     refine integral_congr_ae (ae_of_all _ fun v ↦ ?_)
     simp [add_sub_cancel_right]
 
+/-- `conjShift z φ` is obtained from `conj φ` by a translation, the Fourier transform, a second
+translation and the inverse Fourier transform. -/
 private lemma conjShift_eq (z : Phase d) (φ : 𝓢(Rd d, ℂ)) :
     conjShift z φ = 𝓕⁻ ((𝓕 ((SchwartzMap.postcompCLM (Complex.conjCLE : ℂ →L[ℝ] ℂ)
       φ).compSubConstCLM ℂ z.pos)).compSubConstCLM ℂ (-z.freq)) := by
   rw [conjShift, smulLeftCLM_exp_eq]
   rfl
 
+/-- `‖x‖ ≤ ‖(x, ξ)‖`. -/
 private lemma norm_pos_le (z : Phase d) : ‖z.pos‖ ≤ ‖z‖ :=
   le_of_sq_le_sq (by rw [Phase.norm_sq z]; exact le_add_of_nonneg_right (sq_nonneg _))
     (norm_nonneg _)
 
+/-- `‖ξ‖ ≤ ‖(x, ξ)‖`. -/
 private lemma norm_freq_le (z : Phase d) : ‖z.freq‖ ≤ ‖z‖ :=
   le_of_sq_le_sq (by rw [Phase.norm_sq z]; exact le_add_of_nonneg_left (sq_nonneg _))
     (norm_nonneg _)
 
-private lemma continuous_pos : Continuous fun z : Phase d ↦ z.pos :=
-  (Phase.toProd d).continuous.fst
-
-private lemma continuous_freq : Continuous fun z : Phase d ↦ z.freq :=
-  (Phase.toProd d).continuous.snd
-
+/-- `z ↦ conjShift z φ` is continuous with values in `𝓢`. -/
 private lemma continuous_conjShift (φ : 𝓢(Rd d, ℂ)) : Continuous fun z ↦ conjShift z φ := by
   simp only [conjShift_eq]
   refine (FourierTransform.fourierInvCLM ℂ 𝓢(Rd d, ℂ)).continuous.comp
-    (continuous_compSubConstCLM_comp ?_ continuous_freq.neg)
+    (continuous_compSubConstCLM_comp ?_ Phase.continuous_freq.neg)
   exact (FourierTransform.fourierCLM ℂ 𝓢(Rd d, ℂ)).continuous.comp
-    (continuous_compSubConstCLM_comp continuous_const continuous_pos)
+    (continuous_compSubConstCLM_comp continuous_const Phase.continuous_pos)
 
+/-- The seminorms of `conjShift z φ` grow at most polynomially in `z`. -/
 private lemma polyBdd_conjShift (φ : 𝓢(Rd d, ℂ)) : PolyBdd fun z ↦ conjShift z φ := by
   simp only [conjShift_eq]
   have h0 : PolyBdd fun _ : Phase d ↦
@@ -207,6 +208,7 @@ private lemma polyBdd_conjShift (φ : 𝓢(Rd d, ℂ)) : PolyBdd fun z ↦ conjS
 
 /-! ## The transform of a tempered distribution -/
 
+/-- The transform `V_φ f` of a tempered distribution is continuous. -/
 theorem continuous_distStft (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) : Continuous (distStft φ f) := by
   exact (f : 𝓢(Rd d, ℂ) →L[ℂ] ℂ).continuous.comp (continuous_conjShift φ)
 
@@ -222,10 +224,12 @@ theorem exists_norm_distStft_le (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) :
   exact mul_le_mul_of_nonneg_left
     (pow_le_pow_right₀ (by simp) (Finset.le_sup (f := N) hi)) (hC0 i)
 
+/-- The transform is additive in the distribution. -/
 theorem distStft_add (φ : 𝓢(Rd d, ℂ)) (f h : 𝓢'(Rd d, ℂ)) (z : Phase d) :
     distStft φ (f + h) z = distStft φ f z + distStft φ h z := by
   rfl
 
+/-- The transform is homogeneous in the distribution. -/
 theorem distStft_smul (φ : 𝓢(Rd d, ℂ)) (c : ℂ) (f : 𝓢'(Rd d, ℂ)) (z : Phase d) :
     distStft φ (c • f) z = c * distStft φ f z := by
   rfl
@@ -346,25 +350,10 @@ theorem apply_integral_conjShift (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) (
   refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
   simp only [map_smul, hLf, smul_eq_mul, distStft]
 
-private lemma integral_sq_pos {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) : 0 < ∫ t, ‖φ t‖ ^ 2 := by
-  obtain ⟨t, ht⟩ : ∃ t, φ t ≠ 0 := by
-    by_contra h
-    exact hφ (SchwartzMap.ext fun t ↦ by simpa using not_not.1 fun h' ↦ h ⟨t, h'⟩)
-  have hint : Integrable fun t ↦ ‖φ t‖ ^ 2 := 
-    (φ.memLp 2 two_ne_zero volume).integrable_norm_pow (by simp)
-  exact integral_pos_of_integrable_nonneg_ne_zero (x := t) (φ.continuous.norm.pow 2) hint
-    (fun _ ↦ sq_nonneg _) (by positivity)
-
-private lemma conj_conjShift (z : Phase d) (φ : 𝓢(Rd d, ℂ)) (t : Rd d) :
-    conj (conjShift z φ t) = tfShift z φ t := by
-  rw [conjShift_apply, Complex.conj_conj]
-
 /-- Fubini for the integral of the shifts of `φ`. -/
 private lemma integral_integral_conjShift_mul (φ k : 𝓢(Rd d, ℂ)) (Ψ : 𝓢(Phase d, ℂ)) :
     ∫ t, (∫ z, Ψ z * conjShift z φ t) * k t = ∫ z, Ψ z * stft φ k z := by
   have hcont : Continuous fun p : Rd d × Phase d ↦ Ψ p.2 * conjShift p.2 φ p.1 * k p.1 := by
-    have h1 := continuous_pos (d := d)
-    have h2 := continuous_freq (d := d)
     have h3 : Continuous fun p : Rd d × Phase d ↦ conjShift p.2 φ p.1 := by
       simp only [conjShift_apply, tfShift]
       fun_prop
@@ -405,11 +394,8 @@ theorem apply_mul_eq_integral (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) (ψ 
     change conj (V (cb ψ) z) = _
     rw [hV]
     rfl
-  set c : ℝ := ∫ t, ‖φ t‖ ^ 2 with hc
-  have hφφ : ∫ t, φ t * conj (φ t) = (c : ℂ) := by
-    simp_rw [Complex.mul_conj']
-    rw [hc, ← integral_complex_ofReal]
-    simp
+  set c : ℝ := ∫ t, ‖φ t‖ ^ 2
+  have hφφ : ∫ t, φ t * conj (φ t) = (c : ℂ) := integral_mul_conj_self φ
   have hχ (k : 𝓢(Rd d, ℂ)) : ∫ t, Sy Ψ t * k t = (c : ℂ) * ∫ t, ψ t * k t := by
     simp_rw [hSy]
     rw [integral_integral_conjShift_mul]
@@ -445,7 +431,7 @@ theorem apply_mul_eq_integral (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) (ψ 
       exact_mod_cast h0
     have h2 : D = 0 := by
       by_contra h
-      exact (integral_sq_pos h).ne' h1
+      exact (integral_norm_sq_pos_of_ne_zero h).ne' h1
     exact sub_eq_zero.1 h2
   have h := apply_integral_conjShift φ f Ψ (Sy Ψ) (hSy Ψ)
   rw [hχψ, map_smul, smul_eq_mul, mul_comm] at h
@@ -461,13 +447,15 @@ theorem eq_of_distStft_eq {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) {f h : 𝓢'(R
   have h2 := apply_mul_eq_integral φ h ψ
   simp_rw [hfh] at h1
   refine mul_right_cancel₀ ?_ (h1.trans h2.symm)
-  exact_mod_cast (integral_sq_pos hφ).ne'
+  exact_mod_cast (integral_norm_sq_pos_of_ne_zero hφ).ne'
 
+/-- If `f` is the function `h`, then `V_φ f = V_φ h`. -/
 theorem IsRepresentedBy.distStft_eq {φ : 𝓢(Rd d, ℂ)} {f : 𝓢'(Rd d, ℂ)} {h : Rd d → ℂ}
     (hf : IsRepresentedBy f h) (z : Phase d) : distStft φ f z = stft φ h z := by
   rw [distStft, hf]
   simp only [stft, conjShift_apply]
 
+/-- Every function of `L²` defines a tempered distribution. -/
 theorem exists_isRepresentedBy {h : Rd d → ℂ} (hh : MemLp h 2) :
     ∃ f : 𝓢'(Rd d, ℂ), IsRepresentedBy f h := by
   refine ⟨(hh.toLp h : 𝓢'(Rd d, ℂ)), fun ψ ↦ ?_⟩
@@ -475,6 +463,7 @@ theorem exists_isRepresentedBy {h : Rd d → ℂ} (hh : MemLp h 2) :
   refine integral_congr_ae (hh.coeFn_toLp.mono fun t ht ↦ ?_)
   simp only [ht, smul_eq_mul, mul_comm]
 
+/-- `conj V_φ (conj (conjShift z φ')) (w) = V_{φ'} (π(w) φ) (z)`. -/
 private lemma conj_stft_conj_conjShift (φ φ' : 𝓢(Rd d, ℂ)) (z w : Phase d) :
     conj (stft φ (fun t ↦ conj (conjShift z φ' t)) w) = stft φ' (tfShift w φ) z := by
   simp only [conj_conjShift, stft]
@@ -482,21 +471,8 @@ private lemma conj_stft_conj_conjShift (φ φ' : 𝓢(Rd d, ℂ)) (z w : Phase d
   refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
   simp only [map_mul, Complex.conj_conj, mul_comm]
 
-private lemma continuous_stft_window (φ φ' : 𝓢(Rd d, ℂ)) (z : Phase d) :
-    Continuous fun w ↦ stft φ' (tfShift w φ) z := by
-  simp_rw [← conj_stft_conj_conjShift]
-  refine Complex.continuous_conj.comp (continuous_stft (φ.memLp 2 two_ne_zero volume) ?_)
-  simp_rw [conj_conjShift]
-  obtain ⟨χ, hχ⟩ := exists_schwartz_eq_tfShift z φ'
-  exact hχ ▸ χ.memLp 2 two_ne_zero volume
-
-private lemma memLp_stft_schwartz (φ ψ : 𝓢(Rd d, ℂ)) (p : ℝ≥0∞) (hp : p ≠ 0) :
-    MemLp (stft φ ψ) p := by
-  obtain ⟨V, hV⟩ := exists_stftCLM φ
-  exact hV ψ ▸ (V ψ).memLp p hp
-
 /-- Young's inequality for the convolutions of the changes of window. -/
-private lemma eLpNorm_window_le {D V : Phase d → ℂ} (hD : AEStronglyMeasurable D)
+theorem eLpNorm_lintegral_mul_sub_le {D V : Phase d → ℂ} (hD : AEStronglyMeasurable D)
     (hV : AEStronglyMeasurable V) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun z ↦ ∫⁻ w, ‖D w‖ₑ * ‖V (z - w)‖ₑ) p ≤ eLpNorm V 1 * eLpNorm D p := by
   have h : (fun z ↦ ∫⁻ w, ‖D w‖ₑ * ‖V (z - w)‖ₑ) =
@@ -506,6 +482,22 @@ private lemma eLpNorm_window_le {D V : Phase d → ℂ} (hD : AEStronglyMeasurab
     simp only [sub_sub_cancel, mul_comm]
   rw [h]
   exact eLpNorm_lintegral_convolution_le hV hD hp
+
+/-- A function `H` with `c |H|` bounded by the convolution of `|F|` and `|K|` satisfies
+`‖H‖_p ≤ ‖K‖₁ ‖F‖_p / c`. -/
+theorem eLpNorm_le_of_enorm_mul_le {H F K : Phase d → ℂ} (hH : AEStronglyMeasurable H)
+    (hF : AEStronglyMeasurable F) (hK : AEStronglyMeasurable K) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {c : ℝ≥0∞} (hc0 : c ≠ 0) (hct : c ≠ ∞)
+    (h : ∀ z, ‖H z‖ₑ * c ≤ ∫⁻ w, ‖F w‖ₑ * ‖K (z - w)‖ₑ) :
+    eLpNorm H p ≤ eLpNorm K 1 / c * eLpNorm F p := by
+  have hle (z) : ‖H z‖ₑ ≤ c⁻¹ * ‖∫⁻ w, ‖F w‖ₑ * ‖K (z - w)‖ₑ‖ₑ := by
+    rw [eNorm_eq_self, mul_comm, ← div_eq_mul_inv,
+      ENNReal.le_div_iff_mul_le (.inl hc0) (.inl hct)]
+    exact h z
+  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hH (ae_of_all _ hle)).trans ?_
+  rw [ENNReal.div_eq_inv_mul, mul_assoc]
+  gcongr
+  exact eLpNorm_lintegral_mul_sub_le hF hK hp
 
 /-- Synthesis of a function of `L^p(ℝ^{2d})`: `f = ∫ F(z) π(z) φ dz` is in `M^p`, and `V_φ f` is
 the twisted convolution of `F` with `V_φ φ`. -/
@@ -551,56 +543,52 @@ theorem exists_dist_of_eLpNorm_lt_top {φ : 𝓢(Rd d, ℂ)} {p : ℝ≥0∞} (h
   have hle (z) : ‖distStft φ f z‖ₑ ≤ ‖∫⁻ w, ‖F w‖ₑ * ‖stft φ φ (z - w)‖ₑ‖ₑ := by
     rw [hD, eNorm_eq_self]
     refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun w ↦ ?_)
-    rw [eNorm_mul, ← ofReal_norm (stft _ (tfShift w _) z), norm_stft_tfShift, ofReal_norm]
+    rw [eNorm_mul, enorm_stft_tfShift]
   refine (eLpNorm_mono_eNorm (continuous_distStft φ f).aestronglyMeasurable hle).trans_lt ?_
-  exact (eLpNorm_window_le hF.aestronglyMeasurable hV'.aestronglyMeasurable hp).trans_lt
+  exact (eLpNorm_lintegral_mul_sub_le hF.aestronglyMeasurable hV'.aestronglyMeasurable hp).trans_lt
     (ENNReal.mul_lt_top hV'.eLpNorm_lt_top hF.eLpNorm_lt_top)
+
+/-- The reproducing formula with two windows. -/
+private lemma distStft_mul_eq_integral_window (φ φ' : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ))
+    (z : Phase d) : distStft φ' f z * ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) =
+      ∫ w, distStft φ f w * stft φ' (tfShift w φ) z := by
+  rw [distStft, apply_mul_eq_integral φ f]
+  simp only [conj_stft_conj_conjShift]
 
 /-- The reproducing formula for `V_φ f`. -/
 theorem distStft_mul_eq_integral (φ : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) (z : Phase d) :
     distStft φ f z * ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) =
-      ∫ w, distStft φ f w * stft φ (tfShift w φ) z := by
-  rw [distStft, apply_mul_eq_integral φ f]
-  simp only [conj_stft_conj_conjShift]
+      ∫ w, distStft φ f w * stft φ (tfShift w φ) z :=
+  distStft_mul_eq_integral_window φ φ f z
 
 /-- The pointwise estimate for the change of windows. -/
 theorem enorm_distStft_mul_le (φ φ' : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) (z : Phase d) :
     ‖distStft φ' f z‖ₑ * ENNReal.ofReal (∫ t, ‖φ t‖ ^ 2) ≤
       ∫⁻ w, ‖distStft φ f w‖ₑ * ‖stft φ' φ (z - w)‖ₑ := by
-  have h : distStft φ' f z * ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) =
-      ∫ w, distStft φ f w * stft φ' (tfShift w φ) z := by
-    rw [distStft, apply_mul_eq_integral φ f]
-    simp only [conj_stft_conj_conjShift]
   have hc : 0 ≤ ∫ t, ‖φ t‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
   have he : ENNReal.ofReal (∫ t, ‖φ t‖ ^ 2) = ‖((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ)‖ₑ := by
     rw [← ofReal_norm, Complex.norm_of_nonneg hc]
-  rw [he, ← eNorm_mul, h]
+  rw [he, ← eNorm_mul, distStft_mul_eq_integral_window]
   refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun w ↦ ?_)
-  rw [eNorm_mul, ← ofReal_norm (stft _ (tfShift w _) z), norm_stft_tfShift, ofReal_norm]
+  rw [eNorm_mul, enorm_stft_tfShift]
 
 /-- **Different windows give the same modulation spaces**, with equivalent norms, uniformly
 in `p`. -/
 theorem exists_modNorm_le {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) (φ' : 𝓢(Rd d, ℂ)) :
     ∃ C : ℝ≥0, ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f : 𝓢'(Rd d, ℂ), modNorm φ' p f ≤ C * modNorm φ p f := by
   set c := ENNReal.ofReal (∫ t, ‖φ t‖ ^ 2)
-  have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 (integral_sq_pos hφ)).ne'
+  have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 (integral_norm_sq_pos_of_ne_zero hφ)).ne'
   have hct : c ≠ ∞ := ENNReal.ofReal_ne_top
   have hV := memLp_stft_schwartz φ' φ 1 one_ne_zero
   set M := eLpNorm (stft φ' φ) 1
   have hM : c⁻¹ * M ≠ ∞ := ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hc0) hV.eLpNorm_lt_top.ne
   refine ⟨(c⁻¹ * M).toNNReal, fun p hp f ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal hM, mul_assoc]
-  have hle (z) : ‖distStft φ' f z‖ₑ ≤
-      c⁻¹ * ‖∫⁻ w, ‖distStft φ f w‖ₑ * ‖stft φ' φ (z - w)‖ₑ‖ₑ := by
-    rw [eNorm_eq_self, mul_comm, ← div_eq_mul_inv,
-      ENNReal.le_div_iff_mul_le (.inl hc0) (.inl hct)]
-    exact enorm_distStft_mul_le φ φ' f z
-  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
-    (continuous_distStft φ' f).aestronglyMeasurable (ae_of_all _ hle)).trans ?_
-  gcongr
-  exact eLpNorm_window_le (continuous_distStft φ f).aestronglyMeasurable
-    hV.aestronglyMeasurable hp
+  rw [ENNReal.coe_toNNReal hM, ← ENNReal.div_eq_inv_mul]
+  exact eLpNorm_le_of_enorm_mul_le (continuous_distStft φ' f).aestronglyMeasurable
+    (continuous_distStft φ f).aestronglyMeasurable hV.aestronglyMeasurable hp hc0 hct
+    (enorm_distStft_mul_le φ φ' f)
 
+/-- The space `M^p` does not depend on the nonzero Schwartz window. -/
 theorem memMod_iff_of_ne_zero {φ φ' : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) (hφ' : φ' ≠ 0) {p : ℝ≥0∞}
     (hp : 1 ≤ p) (f : 𝓢'(Rd d, ℂ)) : MemMod φ p f ↔ MemMod φ' p f := by
   obtain ⟨C, hC⟩ := exists_modNorm_le hφ φ'
@@ -653,7 +641,7 @@ theorem exists_modNorm_le_of_le {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) :
     ∃ C : ℝ≥0, ∀ p q : ℝ≥0∞, 1 ≤ p → p ≤ q → ∀ f : 𝓢'(Rd d, ℂ),
       modNorm φ q f ≤ C * modNorm φ p f := by
   set c := ENNReal.ofReal (∫ t, ‖φ t‖ ^ 2)
-  have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 (integral_sq_pos hφ)).ne'
+  have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 (integral_norm_sq_pos_of_ne_zero hφ)).ne'
   have hct : c ≠ ∞ := ENNReal.ofReal_ne_top
   have hV1 := memLp_stft_schwartz φ φ 1 one_ne_zero
   have hVt := memLp_stft_schwartz φ φ ∞ ENNReal.top_ne_zero
@@ -703,7 +691,7 @@ theorem memMod_two_iff {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) (f : 𝓢'(Rd d, 
   set c := ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) with hc
   have hc0 : c ≠ 0 := by
     rw [hc]
-    exact_mod_cast (integral_sq_pos hφ).ne'
+    exact_mod_cast (integral_norm_sq_pos_of_ne_zero hφ).ne'
   set K := eLpNorm (distStft φ f) 2 * eLpNorm φ 2 / ‖c‖ₑ
   have hK : K ≠ ∞ := (ENNReal.div_lt_top (ENNReal.mul_lt_top hf
     (φ.memLp 2 two_ne_zero volume).eLpNorm_lt_top).ne (eNorm_ne_zero.2 hc0)).ne
@@ -758,16 +746,6 @@ theorem memMod_one_iff {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) (f : 𝓢'(Rd d, 
   · rintro ⟨h, hh, hr⟩
     rw [MemMod, modNorm, show distStft φ f = stft φ h from funext hr.distStft_eq]
     exact (memLp_one_iff_integrable.2 ((isFeichtinger_iff hφ hh.1).1 hh)).eLpNorm_lt_top
-
-private lemma enorm_le_eLpNorm_top {G : Phase d → ℂ} (hG : Continuous G) (z : Phase d) :
-    ‖G z‖ₑ ≤ eLpNorm G ∞ := by
-  have h : ∀ᵐ x, ‖G x‖ₑ ≤ eLpNorm G ∞ := by
-    rw [eLpNorm_exponent_top hG.aestronglyMeasurable]
-    exact eNorm_ae_le_eLpNormEssSup G volume
-  have hcl : IsClosed {x | ‖G x‖ₑ ≤ eLpNorm G ∞} := isClosed_le hG.eNorm continuous_const
-  have hd := Measure.dense_of_ae h
-  rw [dense_iff_closure_eq, hcl.closure_eq] at hd
-  exact eq_univ_iff_forall.1 hd z
 
 /-- A continuous function that vanishes at infinity is uniformly approximated by smooth compactly
 supported functions. -/
@@ -832,13 +810,16 @@ private lemma exists_isRepresentedBy_synthesis (φ : 𝓢(Rd d, ℂ)) (Ψ : 𝓢
   simp_rw [mul_assoc]
   rw [integral_const_mul, h1, hh₀]
 
+/-- For bounded continuous `G` the function `w ↦ G(w) V_φ (π(w) φ) (z)` is integrable. -/
 private lemma integrable_mul_stft_window (φ : 𝓢(Rd d, ℂ)) {G : Phase d → ℂ} (hG : Continuous G)
     {C : ℝ} (hC : ∀ w, ‖G w‖ ≤ C) (z : Phase d) :
     Integrable fun w ↦ G w * stft φ (tfShift w φ) z := by
   have hV : Integrable (stft φ φ) :=
     memLp_one_iff_integrable.1 (memLp_stft_schwartz φ φ 1 one_ne_zero)
   have hW : Integrable fun w ↦ stft φ (tfShift w φ) z := by
-    refine (hV.comp_sub_left z).norm.mono' (continuous_stft_window φ φ z).aestronglyMeasurable
+    refine (hV.comp_sub_left z).norm.mono'
+      ((continuous_stft_tfShift (φ.memLp 2 two_ne_zero) (φ.memLp 2 two_ne_zero)).comp
+        (continuous_id.prodMk continuous_const)).aestronglyMeasurable
       (ae_of_all _ fun w ↦ ?_)
     rw [norm_stft_tfShift]
   exact hW.bdd_mul hG.aestronglyMeasurable (ae_of_all _ hC)
@@ -850,7 +831,7 @@ private lemma exists_schwartz_modNorm_sub_le {φ : 𝓢(Rd d, ℂ)} (hφ : φ �
   set c := ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) with hc
   have hc0 : c ≠ 0 := by
     rw [hc]
-    exact_mod_cast (integral_sq_pos hφ).ne'
+    exact_mod_cast (integral_norm_sq_pos_of_ne_zero hφ).ne'
   have hV := memLp_stft_schwartz φ φ 1 one_ne_zero
   set K := ‖c⁻¹‖ₑ * eLpNorm (stft φ φ) 1
   have hK : K ≠ ∞ := ENNReal.mul_ne_top eNorm_ne_top hV.eLpNorm_lt_top.ne
@@ -885,8 +866,7 @@ private lemma exists_schwartz_modNorm_sub_le {φ : 𝓢(Rd d, ℂ)} (hφ : φ �
       ← lintegral_sub_left_eq_self (fun x ↦ ‖stft φ φ x‖ₑ) z,
       ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_mono fun w ↦ ?_
-    rw [eNorm_mul, ← ofReal_norm (stft _ (tfShift w _) z), norm_stft_tfShift, ofReal_norm,
-      ← ofReal_norm (_ - _)]
+    rw [eNorm_mul, enorm_stft_tfShift, ← ofReal_norm (_ - _)]
     gcongr
     exact hΨ w
   rw [h1, eNorm_mul, show ENNReal.ofReal η * K =
@@ -908,7 +888,8 @@ theorem memModZero_iff {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) (f : 𝓢'(Rd d, 
   rw [dist_zero_right] at hz ⊢
   have h2 : distStft φ h z = V ψ z := by rw [hr.distStft_eq, hV]
   have h3 : ‖distStft φ (f - h) z‖ ≤ ε / 2 := by
-    have := (enorm_le_eLpNorm_top (continuous_distStft φ (f - h)) z).trans hle
+    have := (enorm_le_eLpNorm_top_of_continuous (continuous_distStft φ (f - h))
+      (continuous_distStft φ (f - h)).aestronglyMeasurable z).trans hle
     rwa [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (half_pos hε).le] at this
   have h4 : distStft φ f z = distStft φ (f - h) z + V ψ z := by
     rw [← h2, ← distStft_add, sub_add_cancel]

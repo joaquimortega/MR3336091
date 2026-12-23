@@ -43,6 +43,7 @@ def lineFun (q : Index) (x : ℝ) : ℝ :=
     else if Even (q.val.1 + q.val.2) then √2 * Real.cos (2 * Real.pi * q.val.2 * x)
     else √2 * Real.sin (2 * Real.pi * q.val.2 * x)
 
+/-- The window is smooth. -/
 theorem contDiff_window : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) window := by
   have h : window = fun x ↦ √2 * Real.cos (Real.pi / 2 *
       (Real.smoothTransition (2 * x) + Real.smoothTransition (-(2 * x)))) := by
@@ -59,18 +60,22 @@ theorem contDiff_window : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) window 
   rw [h]
   exact contDiff_const.mul (contDiff_const.mul (h1.add h2)).cos
 
+/-- The window vanishes outside `(-1/2, 1/2)`. -/
 theorem window_eq_zero {x : ℝ} (hx : 1 / 2 ≤ |x|) : window x = 0 := by
   rw [window, Real.smoothTransition.one_of_one_le (by linarith), mul_one, Real.cos_pi_div_two,
     mul_zero]
 
+/-- The window has compact support. -/
 theorem hasCompactSupport_window : HasCompactSupport window := by
   refine HasCompactSupport.intro (isCompact_Icc (a := (-(1 / 2) : ℝ)) (b := 1 / 2)) fun x hx ↦ ?_
   refine window_eq_zero (not_lt.1 fun h ↦ hx ?_)
   exact ⟨(abs_lt.1 h).1.le, (abs_lt.1 h).2.le⟩
 
+/-- The window is even. -/
 theorem window_neg (x : ℝ) : window (-x) = window x := by
   rw [window, window, abs_neg]
 
+/-- The smooth step satisfies `ν(x) + ν(1 - x) = 1`. -/
 private theorem smoothTransition_add_one_sub (x : ℝ) :
     Real.smoothTransition x + Real.smoothTransition (1 - x) = 1 := by
   have h := (Real.smoothTransition.pos_denom x).ne'
@@ -87,12 +92,15 @@ theorem window_sq_add_window_sub_sq {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) 
   rw [window, window, abs_of_nonneg h0, h2, h3, mul_sub, mul_one, Real.cos_pi_div_two_sub,
     mul_pow, mul_pow, Real.sq_sqrt zero_le_two, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
 
+/-- The window is continuous. -/
 private theorem continuous_window : Continuous window := contDiff_window.continuous
 
+/-- `g² ≤ 2`. -/
 private theorem abs_window_le (x : ℝ) : window x ^ 2 ≤ 2 := by
   rw [window, mul_pow, Real.sq_sqrt zero_le_two]
   nlinarith [Real.cos_sq_le_one (Real.pi / 2 * Real.smoothTransition (2 * |x|))]
 
+/-- The translate `g(x - n/2)` vanishes outside its period interval. -/
 private theorem window_sub_eq_zero {n : ℤ} {x : ℝ} (hx : x ∉ Ioo ((n : ℝ) / 2 - 1 / 2)
     (n / 2 + 1 / 2)) : window (x - n / 2) = 0 := by
   refine window_eq_zero (not_lt.1 fun h ↦ hx ?_)
@@ -129,6 +137,7 @@ private theorem integral_window_sq_mul {h : ℝ → ℝ} (hh : Continuous h)
   rw [← add_mul, add_comm (window (y - 1 / 2) ^ 2),
     window_sq_add_window_sub_sq hy.1 hy.2]
 
+/-- Every translate of the window has norm `1`. -/
 private theorem integral_window_sq_shift (n : ℤ) : ∫ x, window (x - n / 2) ^ 2 = 1 := by
   rw [integral_sub_right_eq_self (fun x ↦ window x ^ 2)]
   have := integral_window_sq_mul (h := fun _ ↦ 1) continuous_const fun _ ↦ rfl
@@ -136,6 +145,7 @@ private theorem integral_window_sq_shift (n : ℤ) : ∫ x, window (x - n / 2) ^
   rw [this]
   norm_num
 
+/-- `g(x - n/2)²` is orthogonal to `cos(4πlx)` for `l ≥ 1`. -/
 private theorem integral_window_sq_shift_cos (n : ℤ) {l : ℕ} (hl : 1 ≤ l) :
     ∫ x, window (x - n / 2) ^ 2 * Real.cos (4 * Real.pi * l * x) = 0 := by
   have hk : (4 * Real.pi * l : ℝ) ≠ 0 := by
@@ -160,6 +170,7 @@ private theorem integral_window_sq_shift_cos (n : ℤ) {l : ℕ} (hl : 1 ≤ l) 
       ring
     rw [this, Real.cos_sub_nat_mul_two_pi]
 
+/-- The functions of the system are continuous. -/
 private theorem continuous_lineFun (q : Index) : Continuous (lineFun q) := by
   have : Continuous window := continuous_window
   unfold lineFun
@@ -217,6 +228,7 @@ private def upper (f : ℝ → ℂ) (n : ℤ) : ℂ :=
 
 variable {f : ℝ → ℂ}
 
+/-- `F_n ∈ L²` if `f ∈ L²`. -/
 private theorem memLp_loc (hf : MemLp f 2) (n : ℤ) : MemLp (loc f n) 2 := by
   refine hf.of_le_mul (c := 2) (hf.aestronglyMeasurable.mul (Complex.continuous_ofReal.comp
     (continuous_window.comp (continuous_id.sub continuous_const))).aestronglyMeasurable)
@@ -226,10 +238,12 @@ private theorem memLp_loc (hf : MemLp f 2) (n : ℤ) : MemLp (loc f n) 2 := by
   rw [Real.norm_eq_abs]
   exact abs_le_of_sq_le_sq ((abs_window_le _).trans (by norm_num)) zero_le_two
 
+/-- The reflected function `x ↦ F_n(c - x)` is in `L²`. -/
 private theorem memLp_loc_sub (hf : MemLp f 2) (n : ℤ) (c : ℝ) :
     MemLp (fun x ↦ loc f n (c - x)) 2 :=
   (memLp_loc hf n).comp_measurePreserving (volume.measurePreserving_sub_left c)
 
+/-- The reflection of `F_n` in its period interval is in `L²`. -/
 private theorem memLp_refl (hf : MemLp f 2) (n : ℤ) : MemLp (refl f n) 2 :=
   MemLp.piecewise measurableSet_Ioi.nullMeasurableSet ((memLp_loc_sub hf n _).restrict _)
     ((memLp_loc_sub hf n _).restrict _)
@@ -261,10 +275,12 @@ private theorem integral_reflect (n : ℤ) (F : ℝ → ℂ) (G : ℝ → ℂ �
     intervalIntegral.integral_congr_ae (Eventually.of_forall fun x hx ↦ (e1 hx).symm),
     intervalIntegral.integral_congr_ae (Eventually.of_forall fun x hx ↦ (e2 hx).symm)]
 
+/-- A function of `L²` is integrable on every bounded interval. -/
 private theorem intervalIntegrable_of_memLp {F : ℝ → ℂ} (hF : MemLp F 2) (a b : ℝ) :
     IntervalIntegrable F volume a b :=
   ((hF.locallyIntegrable one_le_two).integrableOn_isCompact isCompact_uIcc).intervalIntegrable
 
+/-- The Fourier coefficient of index `k` of the reflection of `F_n` is `(-1)^k F̂_n(-k)`. -/
 private theorem coeff_refl (hf : MemLp f 2) (n k : ℤ) :
     ∫ x in (n / 2 - 1 / 2 : ℝ)..(n / 2 + 1 / 2), Complex.exp (-(2 * Real.pi * Complex.I * k * x)) *
       refl f n x = (-1) ^ k * coef f n (-k) := by
@@ -335,10 +351,12 @@ private theorem hasSum_sq_interval {H : ℝ → ℂ} (hH : MemLp H 2) (n : ℤ) 
 private def mass (f : ℝ → ℂ) (n : ℤ) : ℝ :=
   ∫ x in (n / 2 - 1 / 2 : ℝ)..(n / 2 + 1 / 2), ‖loc f n x‖ ^ 2
 
+/-- The square of the modulus of a function of `L²` is integrable on every bounded interval. -/
 private theorem intervalIntegrable_sq {F : ℝ → ℂ} (hF : MemLp F 2) (a b : ℝ) :
     IntervalIntegrable (fun x ↦ ‖F x‖ ^ 2) volume a b :=
   (hF.integrable_norm_pow two_ne_zero).intervalIntegrable
 
+/-- The reflection of `F_n` has the same norm as `F_n` on the period interval. -/
 private theorem integral_sq_refl (hf : MemLp f 2) (n : ℤ) :
     ∫ x in (n / 2 - 1 / 2 : ℝ)..(n / 2 + 1 / 2), ‖refl f n x‖ ^ 2 = mass f n := by
   have h1 := intervalIntegrable_sq (memLp_loc hf n)
@@ -381,6 +399,7 @@ private theorem integral_loc_conj_refl (hf : MemLp f 2) (n : ℤ) :
   simp only [loc, h4, h5, map_mul, Complex.conj_ofReal]
   ring
 
+/-- The integral over the upper half is at most `‖F_n‖²` in modulus. -/
 private theorem norm_upper_le (hf : MemLp f 2) (n : ℤ) : ‖upper f n‖ ≤ mass f n := by
   have h1 := intervalIntegrable_sq (memLp_loc hf n)
   have h2 := intervalIntegrable_sq (memLp_loc_sub hf n (n + 1 / 2))
@@ -405,12 +424,14 @@ private theorem norm_upper_le (hf : MemLp f 2) (n : ℤ) : ‖upper f n‖ ≤ m
 private def term (f : ℝ → ℂ) (n : ℤ) (l : ℕ) : ℝ :=
   if h : 1 ≤ l ∨ Even n then ‖∫ x, f x * lineFun ⟨(n, l), h⟩ x‖ ^ 2 else 0
 
+/-- The terms are nonnegative. -/
 private theorem term_nonneg (n : ℤ) (l : ℕ) : 0 ≤ term f n l := by
   unfold term; split_ifs <;> positivity
 
 /-- `F̂_n(k) + (-1)^{k+n} F̂_n(-k)`. -/
 private def sym (f : ℝ → ℂ) (n k : ℤ) : ℂ := coef f n k + (-1) ^ (k + n) * coef f n (-k)
 
+/-- The integral of `h F_n` over the line is the integral over the period interval. -/
 private theorem integral_mul_window (n : ℤ) (h : ℝ → ℂ) :
     ∫ x, h x * loc f n x = ∫ x in (n / 2 - 1 / 2 : ℝ)..(n / 2 + 1 / 2), h x * loc f n x := by
   refine (intervalIntegral.integral_eq_integral_of_support_subset fun x hx ↦ ?_).symm
@@ -418,6 +439,7 @@ private theorem integral_mul_window (n : ℤ) (h : ℝ → ℂ) :
   refine hx ?_
   simp [loc, window_sub_eq_zero (n := n) (x := x) fun hh ↦ h' (Ioo_subset_Ioc_self hh)]
 
+/-- For even `n` the term with `l = 0` is `|F̂_n(0) + (-1)^n F̂_n(0)|² / 4`. -/
 private theorem term_zero {n : ℤ} (hn : Even n) : term f n 0 = ‖sym f n 0‖ ^ 2 / 4 := by
   have h1 : ∫ x, f x * lineFun ⟨(n, 0), Or.inr hn⟩ x = coef f n 0 := by
     have : ∀ x, f x * lineFun ⟨(n, 0), Or.inr hn⟩ x = 1 * loc f n x := fun x ↦ by
@@ -429,6 +451,7 @@ private theorem term_zero {n : ℤ} (hn : Even n) : term f n 0 = ‖sym f n 0‖
   rw [term, dite_eq_left (Or.inr hn), h1, h2, norm_mul, RCLike.norm_ofNat]
   ring
 
+/-- For `l ≥ 1` the term is `|F̂_n(l) + (-1)^{l+n} F̂_n(-l)|² / 2`. -/
 private theorem term_succ (hf : MemLp f 2) (n : ℤ) {l : ℕ} (hl : 1 ≤ l) :
     term f n l = ‖sym f n l‖ ^ 2 / 2 := by
   have hl0 : l ≠ 0 := by lia
@@ -484,6 +507,7 @@ private theorem term_succ (hf : MemLp f 2) (n : ℤ) {l : ℕ} (hl : 1 ≤ l) :
       ring
     rw [h1, hsq, norm_mul, Complex.norm_I, one_mul]
 
+/-- The modulus of the symmetrized coefficient is even in `k`. -/
 private theorem norm_sym_neg (n k : ℤ) : ‖sym f n (-k)‖ = ‖sym f n k‖ := by
   have h : sym f n (-k) = (-1) ^ (-k + n) * sym f n k := by
     have h1 : (-1 : ℂ) ^ (-k + n) * (-1) ^ (k + n) = 1 := by
@@ -581,6 +605,7 @@ private theorem hasSum_term (hf : MemLp f 2) (n : ℤ) :
   convert this using 1
   linarith
 
+/-- The squares of the translates of the window add up to `2`. -/
 private theorem tsum_window_sq (x : ℝ) :
     HasSum (fun n : ℤ ↦ window (x - n / 2) ^ 2) 2 := by
   set m := ⌊2 * x⌋
@@ -603,6 +628,7 @@ private theorem tsum_window_sq (x : ℝ) :
   have e : x - ((m + 1 : ℤ) : ℝ) / 2 = x - m / 2 - 1 / 2 := by push_cast; ring
   rwa [e, window_sq_add_window_sub_sq (by linarith) (by linarith)] at h
 
+/-- `‖F_n‖² = ∫ |f|² g(x - n/2)²`. -/
 private theorem mass_eq (n : ℤ) : mass f n = ∫ x, ‖f x‖ ^ 2 * window (x - n / 2) ^ 2 := by
   have h : ∀ x, ‖loc f n x‖ ^ 2 = ‖f x‖ ^ 2 * window (x - n / 2) ^ 2 := fun x ↦ by
     rw [loc, norm_mul, Complex.norm_real, mul_pow, Real.norm_eq_abs, sq_abs]
@@ -613,6 +639,7 @@ private theorem mass_eq (n : ℤ) : mass f n = ∫ x, ‖f x‖ ^ 2 * window (x 
   refine hx ?_
   simp [window_sub_eq_zero (n := n) (x := x) fun hh ↦ h' (Ioo_subset_Ioc_self hh)]
 
+/-- The sum of the `‖F_n‖²` is `2 ‖f‖²`. -/
 private theorem hasSum_mass (hf : MemLp f 2) : HasSum (mass f) (2 * ∫ x, ‖f x‖ ^ 2) := by
   have hf2 : Integrable fun x ↦ ‖f x‖ ^ 2 := hf.integrable_norm_pow two_ne_zero
   set F : ℤ → ℝ → ℝ := fun n x ↦ ‖f x‖ ^ 2 * window (x - n / 2) ^ 2
@@ -687,7 +714,8 @@ theorem tsum_integral_mul_lineFun_sq {f : ℝ → ℂ} (hf : MemLp f 2) :
   rw [← Real.rpow_natCast, ← Real.rpow_mul (integral_nonneg fun x ↦ sq_nonneg _)]
   norm_num
 
-private theorem memLp_lineFun (q : Index) : MemLp (fun x ↦ (lineFun q x : ℂ)) 2 := by
+/-- The functions of the Wilson system of the line are in `L²`. -/
+theorem memLp_lineFun (q : Index) : MemLp (fun x ↦ (lineFun q x : ℂ)) 2 := by
   refine (Complex.continuous_ofReal.comp (continuous_lineFun q)).memLp_of_hasCompactSupport ?_
   refine HasCompactSupport.comp_left (g := fun y : ℝ ↦ (y : ℂ)) ?_ Complex.ofReal_zero
   exact (hasCompactSupport_window.comp_homeomorph

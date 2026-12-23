@@ -8,6 +8,7 @@ module
 public import GaborDeformation.TimeFrequency.Shift
 public import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
+import TauCeti.Analysis.Distribution.TemperateGrowth
 
 /-!
 # The short-time Fourier transform of Schwartz functions
@@ -19,6 +20,7 @@ For a Schwartz window the transform is a continuous linear map from `𝓢(ℝ^d)
 * In `exists_stftCLM` one linear equivalence `(x, t) ↦ (t - x, t)` from `WithLp 2 (ℝ^d × ℝ^d)` to
   `ℝ^d × ℝ^d` joins the tensor product to the partial Fourier transform.
 * The Schwartz function of norm `1` is a normalized bump function.
+* The elementary facts on nonzero Schwartz windows that the later files share are here too.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -30,29 +32,15 @@ namespace GaborDeformation
 
 variable {d : ℕ}
 
-/-- The characters `t ↦ e^{2πi L t}` have temperate growth. -/
-private theorem hasTemperateGrowth_cexp_two_pi_I_mul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (L : E →L[ℝ] ℝ) :
-    (fun t ↦ Complex.exp (2 * Real.pi * Complex.I * (L t : ℂ))).HasTemperateGrowth := by
-  have h : (fun x : ℝ ↦ Complex.exp (x * Complex.I)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_exp_mul_I
-  have h' := h.comp ((2 * Real.pi) • L).hasTemperateGrowth
-  have e : (fun t ↦ Complex.exp (2 * Real.pi * Complex.I * (L t : ℂ))) =
-      (fun x : ℝ ↦ Complex.exp (x * Complex.I)) ∘ ⇑((2 * Real.pi) • L) := by
-    funext t
-    simp only [Function.comp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    congr 1
-    push_cast
-    ring
-  rw [e]
-  exact h'
-
+/-- `conjShift z φ` is the conjugate of `π(z) φ`. -/
 theorem conjShift_apply (z : Phase d) (φ : 𝓢(Rd d, ℂ)) (t : Rd d) :
     conjShift z φ t = conj (tfShift z φ t) := by
   have h : (fun t : Rd d ↦
       Complex.exp (-(2 * Real.pi * Complex.I * (⟪Phase.freq z, t⟫ : ℝ)))).HasTemperateGrowth := by
-    have := hasTemperateGrowth_cexp_two_pi_I_mul (-(innerSL ℝ (Phase.freq z)))
-    simpa [innerSL_apply_apply] using this
+    convert Function.hasTemperateGrowth_exp_inner_mul_I (-(2 * Real.pi) • Phase.freq z) using 3
+    rw [real_inner_smul_right, real_inner_comm]
+    push_cast
+    ring
   rw [conjShift, SchwartzMap.smulLeftCLM_apply_apply h]
   simp [tfShift, SchwartzMap.compSubConstCLM_apply, SchwartzMap.postcompCLM_apply,
     ← Complex.exp_conj, Complex.conj_ofReal, map_ofNat]
@@ -62,14 +50,44 @@ theorem exists_schwartz_eq_tfShift (z : Phase d) (φ : 𝓢(Rd d, ℂ)) :
     ∃ ψ : 𝓢(Rd d, ℂ), ⇑ψ = tfShift z φ := by
   have h : (fun t : Rd d ↦
       Complex.exp (2 * Real.pi * Complex.I * (⟪Phase.freq z, t⟫ : ℝ))).HasTemperateGrowth := by
-    have := hasTemperateGrowth_cexp_two_pi_I_mul (innerSL ℝ (Phase.freq z))
-    simpa [innerSL_apply_apply] using this
+    convert Function.hasTemperateGrowth_exp_inner_mul_I ((2 * Real.pi) • Phase.freq z) using 3
+    rw [real_inner_smul_right, real_inner_comm]
+    push_cast
+    ring
   refine ⟨SchwartzMap.smulLeftCLM ℂ
     (fun t : Rd d ↦ Complex.exp (2 * Real.pi * Complex.I * (⟪Phase.freq z, t⟫ : ℝ)))
     (SchwartzMap.compSubConstCLM ℂ (Phase.pos z) φ), ?_⟩
   funext t
   rw [SchwartzMap.smulLeftCLM_apply_apply h]
   rfl
+
+/-- The conjugate of `conjShift z φ` is the shift `π(z) φ`. -/
+theorem conj_conjShift (z : Phase d) (φ : 𝓢(Rd d, ℂ)) (t : Rd d) :
+    conj (conjShift z φ t) = tfShift z φ t := by
+  rw [conjShift_apply, Complex.conj_conj]
+
+/-- A nonzero Schwartz function is not `0` almost everywhere. -/
+theorem not_ae_eq_zero_of_ne_zero {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) : ¬ ⇑φ =ᵐ[volume] 0 :=
+  fun h ↦ hφ (DFunLike.coe_injective
+    ((Continuous.ae_eq_iff_eq volume φ.continuous continuous_zero).1 h))
+
+/-- The `L²` norm of a nonzero Schwartz window is positive. -/
+theorem integral_norm_sq_pos_of_ne_zero {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) :
+    0 < ∫ t, ‖φ t‖ ^ 2 := by
+  have hi : Integrable (fun t ↦ ‖φ t‖ ^ 2) :=
+    (φ.memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
+  rw [integral_pos_iff_support_of_nonneg (fun t ↦ sq_nonneg _) hi]
+  obtain ⟨t, ht⟩ : ∃ t, φ t ≠ 0 := by
+    by_contra h
+    exact hφ (SchwartzMap.ext fun t ↦ by simpa using not_not.1 (not_exists.1 h t))
+  refine IsOpen.measure_pos volume ?_ ⟨t, by simpa using ht⟩
+  exact ((φ.continuous.norm).pow 2).isOpen_support
+
+/-- The integral of `φ conj φ` is not `0` for a nonzero Schwartz window `φ`. -/
+theorem integral_mul_conj_self_ne_zero {φ : 𝓢(Rd d, ℂ)} (hφ : φ ≠ 0) :
+    ∫ t, φ t * conj (φ t) ≠ 0 := by
+  rw [integral_mul_conj_self]
+  exact Complex.ofReal_ne_zero.2 (integral_norm_sq_pos_of_ne_zero hφ).ne'
 
 /-- There is a Schwartz function of norm `1` in `L²`; in particular it is not `0`. -/
 theorem exists_schwartz_eLpNorm_two_eq_one (d : ℕ) :
@@ -90,9 +108,7 @@ theorem exists_schwartz_eLpNorm_two_eq_one (d : ℕ) :
   have htop : eLpNorm φ 2 ≠ ∞ := (φ.eLpNorm_lt_top 2).ne
   have h0 : eLpNorm φ 2 ≠ 0 := by
     rw [Ne, eLpNorm_eq_zero_iff two_ne_zero]
-    intro h
-    exact hφ (DFunLike.coe_injective
-      ((Continuous.ae_eq_iff_eq volume φ.continuous continuous_zero).1 h))
+    exact not_ae_eq_zero_of_ne_zero hφ
   have hr : 0 < (eLpNorm φ 2).toReal := ENNReal.toReal_pos h0 htop
   set c : ℂ := Complex.ofReal ((eLpNorm φ 2).toReal)⁻¹
   have hc0 : c ≠ 0 := Complex.ofReal_ne_zero.2 (inv_ne_zero hr.ne')
@@ -170,10 +186,6 @@ theorem exists_synthesisCLM (φ : 𝓢(Rd d, ℂ)) :
   have hint : Integrable fun z : Phase d ↦ Ψ z * conjShift z φ t := by
     have hm : Continuous fun z : Phase d ↦ conjShift z φ t := by
       simp only [conjShift_apply, tfShift]
-      have h₁ : Continuous fun z : Phase d ↦ z.pos :=
-        continuous_fst.comp (Phase.toProd d).continuous
-      have h₂ : Continuous fun z : Phase d ↦ z.freq :=
-        continuous_snd.comp (Phase.toProd d).continuous
       fun_prop
     refine Ψ.integrable.mul_bdd (c := SchwartzMap.seminorm ℂ 0 0 φ) hm.aestronglyMeasurable
       (.of_forall fun z ↦ ?_)
@@ -209,5 +221,11 @@ theorem exists_synthesisCLM (φ : 𝓢(Rd d, ℂ)) :
     ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, smul_eq_mul]
   push_cast
   ring_nf
+
+/-- For Schwartz `φ` and `ψ` the transform `V_φ ψ` is in every `L^p`. -/
+theorem memLp_stft_schwartz (φ ψ : 𝓢(Rd d, ℂ)) (p : ℝ≥0∞) (hp : p ≠ 0) :
+    MemLp (stft φ ψ) p := by
+  obtain ⟨V, hV⟩ := exists_stftCLM φ
+  exact hV ψ ▸ (V ψ).memLp p hp
 
 end GaborDeformation

@@ -33,17 +33,7 @@ variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)}
 
 /-! ## Auxiliary estimates -/
 
-/-- The `L²` norm of a nonzero Schwartz window is positive. -/
-theorem integral_norm_sq_pos_of_ne_zero (hφ : φ ≠ 0) : 0 < ∫ t, ‖φ t‖ ^ 2 := by
-  have hi : Integrable (fun t ↦ ‖φ t‖ ^ 2) :=
-    (φ.memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
-  rw [integral_pos_iff_support_of_nonneg (fun t ↦ sq_nonneg _) hi]
-  obtain ⟨t, ht⟩ : ∃ t, φ t ≠ 0 := by
-    by_contra h
-    exact hφ (SchwartzMap.ext fun t ↦ by simpa using not_not.1 (not_exists.1 h t))
-  refine IsOpen.measure_pos volume ?_ ⟨t, by simpa using ht⟩
-  exact ((φ.continuous.norm).pow 2).isOpen_support
-
+/-- `‖g‖₂² = ∫ |g|²`. -/
 private theorem eLpNorm_two_sq_eq {g : Rd d → ℂ} (hg : MemLp g 2) :
     eLpNorm g 2 ^ 2 = ENNReal.ofReal (∫ t, ‖g t‖ ^ 2) := by
   have h0 : 0 ≤ ∫ t, ‖g t‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
@@ -56,17 +46,9 @@ private theorem eLpNorm_two_sq_eq {g : Rd d → ℂ} (hg : MemLp g 2) :
 
 /-- The bound `|V_φ f| ≤ ‖f‖_{M^∞}` holds at every point. -/
 theorem enorm_distStft_le_modNorm_top (f : 𝓢'(Rd d, ℂ)) (z : Phase d) :
-    ‖distStft φ f z‖ₑ ≤ modNorm φ ∞ f := by
-  have hc := continuous_distStft φ f
-  have hae : ∀ᵐ w, ‖distStft φ f w‖ₑ ≤ modNorm φ ∞ f := by
-    rw [modNorm, eLpNorm_exponent_top hc.aestronglyMeasurable]
-    exact ae_le_eLpNormEssSup
-  have ho : IsOpen {w | modNorm φ ∞ f < ‖distStft φ f w‖ₑ} :=
-    isOpen_lt continuous_const hc.eNorm
-  have h0 : volume {w | modNorm φ ∞ f < ‖distStft φ f w‖ₑ} = 0 := by
-    simpa only [ae_iff, not_le] using hae
-  have he := ho.eq_empty_of_measure_zero h0
-  exact not_lt.1 fun h ↦ (Set.eq_empty_iff_forall_notMem.1 he) z h
+    ‖distStft φ f z‖ₑ ≤ modNorm φ ∞ f :=
+  enorm_le_eLpNorm_top_of_continuous (continuous_distStft φ f)
+    (continuous_distStft φ f).aestronglyMeasurable z
 
 /-- The estimate of the pairing by the integral of the absolute values. -/
 private theorem enorm_modPairing_mul_le_lintegral (f : 𝓢'(Rd d, ℂ)) (h : Rd d → ℂ) :
@@ -81,6 +63,7 @@ private theorem enorm_modPairing_mul_le_lintegral (f : 𝓢'(Rd d, ℂ)) (h : Rd
   refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq ?_)
   simp only [eNorm_mul, RCLike.eNorm_conj]
 
+/-- The integrand of the pairing is integrable for `f ∈ M^∞` and `V_φ h ∈ L¹`. -/
 private theorem integrable_pairing {f : 𝓢'(Rd d, ℂ)} (hf : MemMod φ ∞ f) {h : Rd d → ℂ}
     (hi : Integrable (stft φ h)) :
     Integrable (fun z ↦ distStft φ f z * conj (stft φ h z)) := by
@@ -160,12 +143,9 @@ theorem IsRepresentedBy.modPairing_eq (hφ : φ ≠ 0) {f : 𝓢'(Rd d, ℂ)} {k
     modPairing φ f h = ∫ t, k t * conj (h t) := by
   have hN : ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (integral_norm_sq_pos_of_ne_zero hφ).ne'
-  have hφ2 : ∫ t, φ t * conj (φ t) = ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) := by
-    rw [← integral_complex_ofReal]
-    simp only [Complex.mul_conj', Complex.ofReal_pow]
   have key := integral_stft_mul_conj_stft (φ.memLp 2 two_ne_zero) hk (φ.memLp 2 two_ne_zero) hh
   simp only [modPairing, hf.distStft_eq]
-  rw [key, hφ2, mul_comm (∫ t, k t * conj (h t)), inv_mul_cancel_left₀ hN]
+  rw [key, integral_mul_conj_self, mul_comm (∫ t, k t * conj (h t)), inv_mul_cancel_left₀ hN]
 
 /-- For a Schwartz window the two definitions of the transform agree. -/
 theorem modStft_schwartz (hφ : φ ≠ 0) (φ' : 𝓢(Rd d, ℂ)) (f : 𝓢'(Rd d, ℂ)) (z : Phase d) :
@@ -232,12 +212,8 @@ theorem enorm_modStft_mul_le (f : 𝓢'(Rd d, ℂ)) (g : Rd d → ℂ) (z : Phas
 theorem IsFeichtinger.integrable_stft {g h : Rd d → ℂ} (hg : IsFeichtinger g)
     (hh : IsFeichtinger h) : Integrable (stft g h) := by
   obtain ⟨ψ, hψ, -⟩ := exists_schwartz_eLpNorm_two_eq_one d
-  have hN0 : ‖∫ t, ψ t * conj (ψ t)‖ₑ ≠ 0 := by
-    have e : ∫ t, ψ t * conj (ψ t) = ((∫ t, ‖ψ t‖ ^ 2 : ℝ) : ℂ) := by
-      rw [← integral_complex_ofReal]
-      simp only [Complex.mul_conj', Complex.ofReal_pow]
-    rw [e, eNorm_ne_zero, Complex.ofReal_ne_zero]
-    exact (integral_norm_sq_pos_of_ne_zero hψ).ne'
+  have hN0 : ‖∫ t, ψ t * conj (ψ t)‖ₑ ≠ 0 :=
+    eNorm_ne_zero.2 (integral_mul_conj_self_ne_zero hψ)
   have hψ2 := ψ.memLp 2 two_ne_zero
   have h₁ : Integrable (stft ψ h) := (isFeichtinger_iff hψ hh.1).1 hh
   have h₂ : Integrable (stft g ψ) := by
@@ -267,12 +243,6 @@ theorem IsFeichtinger.integrable_stft {g h : Rd d → ℂ} (hg : IsFeichtinger g
     rw [htop, ENNReal.top_mul hN0] at hfin
     exact lt_irrefl _ hfin
 
-private theorem continuous_phase_pos : Continuous (Phase.pos (d := d)) :=
-  continuous_fst.comp (Phase.toProd d).continuous
-
-private theorem continuous_phase_freq : Continuous (Phase.freq (d := d)) :=
-  continuous_snd.comp (Phase.toProd d).continuous
-
 /-- The integrability on `ℝ^{2d} × ℝ^{2d}` needed for formula (19). -/
 private theorem integrable_prod_pairing (hφ : φ ≠ 0) {f : 𝓢'(Rd d, ℂ)} (hf : MemMod φ ∞ f)
     {g h : Rd d → ℂ} (hg : IsFeichtinger g) (hh : IsFeichtinger h) :
@@ -282,15 +252,10 @@ private theorem integrable_prod_pairing (hφ : φ ≠ 0) {f : 𝓢'(Rd d, ℂ)} 
   have hφ2 := φ.memLp 2 two_ne_zero
   have h₁ : Integrable (stft φ g) := (isFeichtinger_iff hφ hg.1).1 hg
   have h₂ : Integrable (stft g h) := hg.integrable_stft hh
-  have hcφ : Continuous (stft φ g) := continuous_stft hφ2 hg.1
   have hcg : Continuous (stft g h) := continuous_stft hg.1 hh.1
   have hb := h₂.norm.convolution_integrand (ContinuousLinearMap.mul ℝ ℝ) h₁.norm
   have hb' := (hb.swap.const_mul (modNorm φ ∞ f).toReal)
-  have hcont : Continuous (fun p : Phase d × Phase d ↦ stft φ (tfShift p.1 g) p.2) := by
-    simp only [stft_tfShift]
-    have hp := continuous_phase_pos (d := d)
-    have hq := continuous_phase_freq (d := d)
-    fun_prop
+  have hcont := continuous_stft_tfShift hφ2 hg.1
   have hD := continuous_distStft φ f
   refine hb'.mono' (Continuous.aestronglyMeasurable ?_) (.of_forall fun p ↦ ?_)
   · exact ((hD.comp continuous_snd).mul (Complex.continuous_conj.comp hcont)).mul
@@ -312,9 +277,6 @@ theorem modPairing_mul_eq_integral (hφ : φ ≠ 0) {f : 𝓢'(Rd d, ℂ)} (hf :
       ∫ z, modStft φ g f z * conj (stft g h z) := by
   have hF := integrable_prod_pairing hφ hf hg hh
   have hφ2 := φ.memLp 2 two_ne_zero
-  have hg2 : ∫ t, g t * conj (g t) = ((∫ t, ‖g t‖ ^ 2 : ℝ) : ℂ) := by
-    rw [← integral_complex_ofReal]
-    simp only [Complex.mul_conj', Complex.ofReal_pow]
   have h₁ (z : Phase d) : modStft φ g f z * conj (stft g h z) =
       ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ)⁻¹ *
         ∫ w, distStft φ f w * conj (stft φ (tfShift z g) w) * conj (stft g h z) := by
@@ -322,7 +284,7 @@ theorem modPairing_mul_eq_integral (hφ : φ ≠ 0) {f : 𝓢'(Rd d, ℂ)} (hf :
   have h₂ (w : Phase d) : ∫ z, distStft φ f w * conj (stft φ (tfShift z g) w) * conj (stft g h z) =
       distStft φ f w * conj (stft φ h w) * ((∫ t, ‖g t‖ ^ 2 : ℝ) : ℂ) := by
     have key := integral_stft_mul_stft hg.1 hh.1 hg.1 hφ2 w
-    rw [hg2] at key
+    rw [integral_mul_conj_self] at key
     have e : ∫ z, conj (stft φ (tfShift z g) w) * conj (stft g h z) =
         conj (stft φ h w) * ((∫ t, ‖g t‖ ^ 2 : ℝ) : ℂ) := by
       rw [← Complex.conj_ofReal, ← map_mul, ← key, ← integral_conj]
@@ -386,41 +348,18 @@ theorem exists_eLpNorm_modStft_equiv (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : I
     push_cast
     rw [ENNReal.coe_toNNReal h₁t, ENNReal.coe_toNNReal h₂t]
   refine ⟨C, by positivity, fun p hp f hf ↦ ?_⟩
-  have young : ∀ (F K : Phase d → ℂ), AEStronglyMeasurable F → AEStronglyMeasurable K →
-      ∀ (H : Phase d → ℂ), AEStronglyMeasurable H → ∀ c : ℝ≥0∞, c ≠ 0 → c ≠ ∞ →
-      (∀ z, ‖H z‖ₑ * c ≤ ∫⁻ w, ‖F w‖ₑ * ‖K (z - w)‖ₑ) →
-      eLpNorm H p ≤ (∫⁻ w, ‖K w‖ₑ) / c * eLpNorm F p := by
-    intro F K hF hK H hH c hc0 hct hle
-    set K' : Phase d → ℝ≥0∞ := fun w ↦ c⁻¹ * ‖K w‖ₑ with hK'
-    have hKm : AEMeasurable K' volume := hK.eNorm.const_mul _
-    have hle' : eLpNorm H p ≤ eLpNorm ((fun w ↦ ‖F w‖ₑ) ⋆ₗ[volume] K') p := by
-      refine eLpNorm_mono_eNorm hH fun z ↦ ?_
-      have e : ((fun w ↦ ‖F w‖ₑ) ⋆ₗ[volume] K') z =
-          c⁻¹ * ∫⁻ w, ‖F w‖ₑ * ‖K (z - w)‖ₑ := by
-        rw [lconvolution_def, ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hc0)]
-        exact lintegral_congr fun w ↦ by simp only [hK', neg_add_eq_sub, mul_left_comm]
-      rw [eNorm_eq_self, e, mul_comm c⁻¹, ← div_eq_mul_inv,
-        ENNReal.le_div_iff_mul_le (Or.inl hc0) (Or.inl hct)]
-      exact hle z
-    have hY := eLpNorm_lconvolution_le (μ := volume) (p := p) (q := p) (r := 1) hp le_rfl
-      (by rw [inv_one, add_comm]) hF.eNorm hKm
-    have hK1 : eLpNorm K' 1 volume = (∫⁻ w, ‖K w‖ₑ) / c := by
-      rw [eLpNorm_one_eq_lintegral_eNorm hKm.aestronglyMeasurable, div_eq_mul_inv, mul_comm]
-      simp only [eNorm_eq_self, hK']
-      exact lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hc0)
-    rw [eLpNorm_eNorm _ hF, hK1, mul_comm (eLpNorm F p volume)] at hY
-    exact hle'.trans hY
   have hcV := (continuous_modStft hf hg).aestronglyMeasurable (μ := volume)
   have hcD := (continuous_distStft φ f).aestronglyMeasurable (μ := volume)
   constructor
-  · refine (young _ _ hcD hg1.1 _ hcV N hN0 hNt (enorm_modStft_mul_le f g)).trans ?_
+  · refine (eLpNorm_le_of_enorm_mul_le hcV hcD hg1.1 hp hN0 hNt
+      (enorm_modStft_mul_le f g)).trans ?_
     refine mul_le_mul_left ?_ _
-    rw [hC, ← hC₁]
+    rw [hC, eLpNorm_one_eq_lintegral_eNorm hg1.1, ← hC₁]
     exact le_self_add.trans le_self_add
-  · refine (young _ _ hcV hg2.1 _ hcD G hG0 hGt
+  · refine (eLpNorm_le_of_enorm_mul_le hcD hcV hg2.1 hp hG0 hGt
       (enorm_distStft_le_modStft hφ hf hg)).trans ?_
     refine mul_le_mul_left ?_ _
-    rw [hC, ← hC₂]
+    rw [hC, eLpNorm_one_eq_lintegral_eNorm hg2.1, ← hC₂]
     exact le_add_self.trans le_self_add
 
 /-- A distribution of `M^∞` with `V_g f = 0` is `0`. -/
@@ -485,6 +424,7 @@ theorem exists_distShift (z : Phase d) (f : 𝓢'(Rd d, ℂ)) : ∃ f' : 𝓢'(R
 /-- The time–frequency shift `π(z) f` of a tempered distribution. -/
 def distShift (z : Phase d) (f : 𝓢'(Rd d, ℂ)) : 𝓢'(Rd d, ℂ) := (exists_distShift z f).choose
 
+/-- The covariance property `V_ψ (π(z) f) (w) = e^{-2πi (ξ_w - ξ_z)·x_z} V_ψ f (w - z)`. -/
 private theorem distStft_distShift (ψ : 𝓢(Rd d, ℂ)) (z w : Phase d) (f : 𝓢'(Rd d, ℂ)) :
     distStft ψ (distShift z f) w =
       Complex.exp (-(2 * Real.pi * Complex.I * (⟪(w - z).freq, z.pos⟫ : ℝ))) *
@@ -518,6 +458,7 @@ theorem distShift_distShift (z w : Phase d) (f : 𝓢'(Rd d, ℂ)) :
   push_cast
   ring
 
+/-- The shift of a distribution by `0` is the identity. -/
 private theorem distShift_zero (f : 𝓢'(Rd d, ℂ)) : distShift 0 f = f := by
   obtain ⟨ψ, hψ, -⟩ := exists_schwartz_eLpNorm_two_eq_one d
   refine eq_of_distStft_eq hψ fun v ↦ ?_
