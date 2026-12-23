@@ -322,7 +322,7 @@ structure HasWeakDeriv {n : ℕ} (T : Rd n → Rd n) (D : Rd n → Rd n →L[ℝ
     HasCompactSupport ψ → ∀ v : Rd n, ∫ x, fderiv ℝ ψ x v • T x = -∫ x, ψ x • D x v
 
 /-- The action `σ x = (σ_1 x_1, …, σ_n x_n)` of the group `G = {-1, 1}^n` on `ℝ^n`. -/
-def reflect {ι : Type*} [Fintype ι] (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
+def reflect {ι : Type*} (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
   WithLp.toLp 2 fun i ↦ ((σ i : ℤ) : ℝ) * x i
 
 end GaborDeformation
@@ -444,7 +444,8 @@ theorem lemma4_5b {Λ : ℕ → Set E} (h : limsup (fun n ↦ rel (Λ n)) atTop 
       WeakConv (fun n ↦ Λ (k n)) Γ := by
   sorry
 
-omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
+  [(volume : Measure E).IsAddHaarMeasure] in
 /-- **Lemma 4.5 (c).** In the paper the limit is relatively separated and in particular closed. -/
 theorem lemma4_5c {Λ : ℕ → Set E} (h : limsup (fun n ↦ rel (Λ n)) atTop < ⊤) {Γ : Set E}
     (hΓ : WeakConv Λ Γ) : IsRelativelySeparated Γ ∧ IsClosed Γ := by
@@ -514,22 +515,20 @@ theorem lemma6_7b {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformatio
   sorry
 
 omit [FiniteDimensional ℝ E] in
-/-- **Lemma 6.7 (c).** The paper assumes that `Λ` is relatively
-separated; this is not needed. -/
+/-- **Lemma 6.7 (c).** The paper assumes that `Λ` is relatively separated; this is not needed. -/
 theorem lemma6_7c {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
     (hρ : IsRelativelyDense Λ) :
     limsup (fun n ↦ hole (τ n '' Λ)) atTop < ∞ := by
   sorry
 
-/-- **Lemma 6.8 (a).** The paper assumes that `Λ` is relatively
-separated; this is not needed. -/
+omit [FiniteDimensional ℝ E] in
+/-- **Lemma 6.8 (a).** The paper assumes that `Λ` is relatively separated; this is not needed. -/
 theorem lemma6_8a {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
     {Γ : Set E} {a : ℕ → E} (ha : ∀ n, a n ∈ Λ)
     (hΓ : WeakConv (fun n ↦ (fun b ↦ b - τ n (a n)) '' (τ n '' Λ)) Γ) : Γ ∈ weakLimits Λ := by
   sorry
 
-/-- **Lemma 6.8 (b).** The paper assumes that `Λ` is relatively
-separated; this is not needed. -/
+/-- **Lemma 6.8 (b).** The paper assumes that `Λ` is relatively separated; this is not needed. -/
 theorem lemma6_8b {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
     (hρ : IsRelativelyDense Λ) {Γ : Set E} {z : ℕ → E}
     (hΓ : WeakConv (fun n ↦ (fun b ↦ b - z n) '' (τ n '' Λ)) Γ) : Γ ∈ weakLimits Λ := by
