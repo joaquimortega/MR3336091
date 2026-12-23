@@ -6,10 +6,10 @@
 | B_timefrequency | `TimeFrequency/{Shift,SchwartzWindow,Feichtinger,Reproducing,Pairing,WeakStar}` | 2.4 |
 | C_operators | `TimeFrequency/Operators`, `Geometry` | 2.5 |
 | D_wilson | `Wilson/{Line,Space,Isomorphism}` | A.2 (quoted, proved here) |
-| E_sjostrand_molecules | `Sjostrand`, `ClosedRange`, `Molecules` | 3, A.1, A.3 |
-| F_characterizations | `Frames`, `Riesz` | 5, Theorem 1.3 |
+| E_sjostrand_molecules | `Sjostrand` (`Sjostrand/{Partition,Commutator}`), `ClosedRange`, `Molecules` | 3, A.1, A.3 |
+| F_characterizations | `WilsonMatrix`, `Frames`, `Riesz` | 5, Theorem 1.3 |
 | G_deformation | `Deformation` | 6 |
-| H_density_main | `Density`, `Main` | 1, 7 |
+| H_density_main | `Density` (`Density/{Dual,Core}`), `Main` | 1, 7 |
 
 `Defs` has the definitions; `Localization/*` is copied from MR4019089 (`Localization/VENDORED.md`).
 

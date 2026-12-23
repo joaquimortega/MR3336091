@@ -12,10 +12,16 @@ different files: they only set how Lean names the auxiliary proofs, and add noth
 
 namespace ComplexConjugate
 end ComplexConjugate
+namespace Convolution
+end Convolution
 namespace ENNReal
 end ENNReal
 namespace Filter
 end Filter
+namespace GaborDeformation.Loc
+end GaborDeformation.Loc
+namespace InnerProductSpace
+end InnerProductSpace
 namespace MeasureTheory
 end MeasureTheory
 namespace Metric
@@ -375,12 +381,14 @@ namespace GaborDeformation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
+omit [FiniteDimensional ℝ E] in
 /-- **Lemma 4.1.** -/
 theorem lemma4_1 {Λ : ℕ → Set E} {Γ : Set E} :
     WeakConv Λ Γ ↔ ∀ R ε : ℝ, 0 < R → 0 < ε → ∃ n₀ : ℕ, ∀ n ≥ n₀,
       Γ ∩ ball 0 R ⊆ thickening ε (Λ n) ∧ Λ n ∩ ball 0 R ⊆ thickening ε Γ := by
   sorry
 
+omit [FiniteDimensional ℝ E] in
 /-- **Lemma 4.2.** -/
 theorem lemma4_2 {Λ Γ : ℕ → Set E} {Λ₀ Γ₀ : Set E} (hΛ : WeakConv Λ Λ₀) (hΓ : WeakConv Γ Γ₀)
     (h : ∀ R ε : ℝ, 0 < R → 0 < ε → ∃ n₀ : ℕ, ∀ n ≥ n₀, Λ n ∩ ball 0 R ⊆ thickening ε (Γ n)) :
@@ -429,12 +437,14 @@ theorem lemma4_5a {Λ : ℕ → Set E} (hΛ : ∀ n, IsRelativelySeparated (Λ n
     ⨆ n, rel (Λ n) < ⊤ ∧ WeakConv Λ μ.support := by
   sorry
 
+omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
 /-- **Lemma 4.5 (b).** -/
 theorem lemma4_5b {Λ : ℕ → Set E} (h : limsup (fun n ↦ rel (Λ n)) atTop < ⊤) :
     ∃ (k : ℕ → ℕ) (Γ : Set E), StrictMono k ∧ IsRelativelySeparated Γ ∧
       WeakConv (fun n ↦ Λ (k n)) Γ := by
   sorry
 
+omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
 /-- **Lemma 4.5 (c).** In the paper the limit is relatively separated and in particular closed. -/
 theorem lemma4_5c {Λ : ℕ → Set E} (h : limsup (fun n ↦ rel (Λ n)) atTop < ⊤) {Γ : Set E}
     (hΓ : WeakConv Λ Γ) : IsRelativelySeparated Γ ∧ IsClosed Γ := by
@@ -464,7 +474,7 @@ section
 
 open MeasureTheory Metric Set Filter Topology
 
-open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace
+open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace Convolution
 
 @[expose] public noncomputable section
 
@@ -492,6 +502,7 @@ theorem lemma6_4 {n : ℕ} {p : ℝ≥0∞} (hp : (n : ℝ≥0∞) < p) {T : ℕ
     IsLipschitzDeformation T Λ := by
   sorry
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- **Lemma 6.7 (a).** -/
 theorem lemma6_7a {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
     (hΛ : IsSeparated Λ) : 0 < liminf (fun n ↦ sep (τ n '' Λ)) atTop := by
@@ -502,6 +513,7 @@ theorem lemma6_7b {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformatio
     (hΛ : IsRelativelySeparated Λ) : limsup (fun n ↦ rel (τ n '' Λ)) atTop < ⊤ := by
   sorry
 
+omit [FiniteDimensional ℝ E] in
 /-- **Lemma 6.7 (c).** The paper assumes that `Λ` is relatively
 separated; this is not needed. -/
 theorem lemma6_7c {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
@@ -545,6 +557,12 @@ open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace
 namespace GaborDeformation
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+namespace Sjostrand
+
+open GaborDeformation.Loc
+
+end Sjostrand
 
 /-- **Proposition A.1** as in the paper, for subsets of `ℝ^d` and a real envelope. The norm of the
 envelope has suprema and not essential suprema. -/
@@ -826,7 +844,7 @@ section
 
 open MeasureTheory Metric Set Filter Topology
 
-open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace
+open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace InnerProductSpace
 
 @[expose] public noncomputable section
 
