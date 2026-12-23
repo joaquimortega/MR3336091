@@ -110,13 +110,11 @@ private lemma false_of_coefficients_tendsto_zero (hφ : φ ≠ 0) {g : Rd d → 
     lemma6_8b (hτ.subseq (hns.comp hkk)) hrd (z := fun j ↦ z (k (k' j))) hΓ
   have hinj : ∀ Γ ∈ weakLimits Λ, InjOn (analysisOp φ g Γ) {f | MemMod φ ∞ f} :=
     ((theorem5_1 hφ hg hrs).out 1 7).1 hΛ
-  have h00 : MemMod φ ∞ (0 : 𝓢'(Rd d, ℂ)) := by
-    have : distStft φ (0 : 𝓢'(Rd d, ℂ)) = 0 := rfl
-    simp [MemMod, modNorm, this]
+  have h0 : distStft φ (0 : 𝓢'(Rd d, ℂ)) = 0 := rfl
+  have h00 : MemMod φ ∞ (0 : 𝓢'(Rd d, ℂ)) := by simp [MemMod, modNorm, h0]
   refine hne (hinj Γ hΓW hmem h00 (funext fun a ↦ ?_))
   refine (hzero a a.property).trans ?_
-  have : distStft φ (0 : 𝓢'(Rd d, ℂ)) = 0 := rfl
-  simp [analysisOp, modStft, modPairing, this]
+  simp [analysisOp, modStft, modPairing, h0]
 
 /-- The uniform lower bound on `M^∞` of Remark 7.3. -/
 theorem exists_uniform_lowerFrameBound (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
@@ -156,29 +154,12 @@ theorem exists_uniform_lowerFrameBound (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg :
   choose f hf hsmall using h
   exact false_of_coefficients_tendsto_zero hφ hg hΛ hτ hns hf hsmall
 
-/-- The square of the norm of `ℓ²`. -/
-private lemma lpNorm_two_sq {ι : Type*} (c : ι → ℂ) : lpNorm 2 c ^ 2 = ∑' i, ‖c i‖ₑ ^ 2 := by
-  have h2 : (2 : ℝ≥0∞).toReal = ((2 : ℕ) : ℝ) := by norm_num
-  rw [lpNorm, ite_eq_right (by norm_num : (2 : ℝ≥0∞) ≠ ∞), h2, one_div,
-    ENNReal.rpow_inv_natCast_pow two_ne_zero]
-  simp only [ENNReal.rpow_natCast]
-
 /-- A function of `L²` as a tempered distribution, with its norm in `M²` and its pairings. -/
 private lemma exists_distribution_of_memLp (hφ : φ ≠ 0) (hφ2 : eLpNorm φ 2 = 1) {f : Rd d → ℂ}
     (hf : MemLp f 2) : ∃ T : 𝓢'(Rd d, ℂ), MemMod φ 2 T ∧ modNorm φ 2 T = eLpNorm f 2 ∧
       ∀ h : Rd d → ℂ, MemLp h 2 → modPairing φ T h = ∫ t, f t * conj (h t) := by
-  set T : 𝓢'(Rd d, ℂ) := Lp.toTemperedDistribution (hf.toLp f) with hT
-  have hrep : IsRepresentedBy T f := fun ψ ↦ by
-    rw [hT, Lp.toTemperedDistribution_apply]
-    refine integral_congr_ae ?_
-    filter_upwards [hf.coeFn_toLp] with t ht
-    rw [ht, smul_eq_mul, mul_comm]
-  have hstft : distStft φ T = stft φ f := by
-    funext z
-    rw [distStft, hrep, stft]
-    simp only [conjShift_apply]
-  have hn : modNorm φ 2 T = eLpNorm f 2 := by
-    rw [modNorm, hstft, eLpNorm_stft (φ.memLp 2 two_ne_zero volume) hf, hφ2, one_mul]
+  obtain ⟨T, hrep⟩ := exists_isRepresentedBy hf
+  have hn : modNorm φ 2 T = eLpNorm f 2 := by rw [hrep.modNorm_two hf, hφ2, one_mul]
   exact ⟨T, by rw [MemMod, hn]; exact hf.eLpNorm_lt_top, hn,
     fun h hh ↦ hrep.modPairing_eq hφ hf hh⟩
 
@@ -245,14 +226,7 @@ private lemma exists_normalized_of_not_isGaborPRiesz (hφ : φ ≠ 0) {g : Rd d 
   have hte : ‖(t : ℂ)‖ₑ = (lpNorm ∞ c)⁻¹ := by
     rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (by positivity), ht,
       ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos h0 hc.ne), ENNReal.ofReal_toReal hc.ne]
-  obtain ⟨N, hN⟩ := ENat.ne_top_iff_exists.1 hΛ.ne
-  have hNn : Loc.IsRelSep N fun a : Λ ↦ (a : Phase d) := fun z ↦ by
-    have := le_iSup (fun x : Phase d ↦ (Λ ∩ ball x 1).encard) z
-    change _ ≤ rel Λ at this
-    rw [← hN] at this
-    refine le_trans ?_ this
-    rw [← Subtype.val_injective.encard_image]
-    exact encard_le_encard (by rintro _ ⟨a, ha, rfl⟩; exact ⟨a.property, ha⟩)
+  obtain ⟨N, -, hNn⟩ := hΛ.exists_isRelSep
   obtain ⟨Φ, -, hfam⟩ := exists_isLocalizedFamily_gabor φ hg
   have hsm : synthesisOp g Λ ((t : ℂ) • c) = (t : ℂ) • synthesisOp g Λ c :=
     (hfam _ N hNn).synthesis_smul hφ _ hc

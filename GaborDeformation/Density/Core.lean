@@ -26,6 +26,12 @@ namespace GaborDeformation
 
 variable {d : ℕ}
 
+/-- A ball contains finitely many points of a relatively separated family. -/
+theorem finite_preimage_ball {J : Type*} {N : ℕ} {y : J → Phase d} (hy : Loc.IsRelSep N y)
+    (w : Phase d) (R : ℝ) : (y ⁻¹' ball w R).Finite := by
+  obtain ⟨N', hN'⟩ := Loc.IsRelSep.exists_encard_le (E := Phase d) N R
+  exact finite_of_encard_le_coe (hN' hy w)
+
 /-- The Cauchy–Schwarz inequality for functions with values in `[0, ∞]`. -/
 private lemma lintegral_mul_le_of_sq_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f h : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hh : AEMeasurable h μ) {X Y : ℝ≥0∞}
@@ -50,6 +56,7 @@ private lemma tsum_mul_le_of_sq_le {ι : Type*} [Countable ι] (f h : ι → ℝ
   exact lintegral_mul_le_of_sq_le (measurable_from_top).aemeasurable
     (measurable_from_top).aemeasurable hX hY
 
+/-- The integral of `‖f‖²` is the square of the norm of `L²`. -/
 private lemma lintegral_enorm_sq_eq {α : Type*} [MeasurableSpace α] {μ : Measure α} (f : α → ℂ)
     (hf : AEStronglyMeasurable f μ) : ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ = eLpNorm f 2 μ ^ 2 := by
   have h := eLpNorm_nnreal_pow_eq_lintegral (μ := μ) (p := 2) two_ne_zero hf
@@ -59,14 +66,9 @@ private lemma lintegral_enorm_sq_eq {α : Type*} [MeasurableSpace α] {μ : Meas
 /-- The integral of `φ conj φ` for a normalized window. -/
 private lemma integral_mul_conj_self_eq_one {f : Rd d → ℂ} (hf : MemLp f 2)
     (h1 : eLpNorm f 2 = 1) : ∫ t, f t * conj (f t) = 1 := by
-  have h : inner ℂ (hf.toLp f) (hf.toLp f) = ∫ t, f t * conj (f t) := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hf.coeFn_toLp] with t ht
-    rw [ht, RCLike.inner_apply]
   have hn : ‖hf.toLp f‖ = 1 := by
     rw [Lp.norm_toLp, h1, ENNReal.toReal_one]
-  rw [← h, inner_self_eq_norm_sq_to_K, hn]
+  rw [← inner_toLp_eq_integral_mul_conj hf hf, inner_self_eq_norm_sq_to_K, hn]
   simp
 
 /-- The number of points of a relatively separated set in a ball of radius `R ≥ 1`. -/
@@ -360,7 +362,7 @@ private lemma enorm_integral_sub_sum_stft_le {g : Rd d → ℂ} (hg : MemLp g 2)
   have hFe : ∀ a z, ‖F a z‖ₑ = G (z - a) * b a z := by
     intro a z
     have h : ‖stft φ (tfShift (a : Phase d) g) z‖ₑ = G (z - a) := by
-      rw [hG, ← ofReal_norm, norm_stft_tfShift, ofReal_norm]
+      rw [hG, enorm_stft_tfShift]
     rw [eNorm_mul, RCLike.eNorm_conj, h, mul_comm]
   have hGL2 : ∫⁻ u, G u ^ 2 = eLpNorm g 2 ^ 2 := by
     rw [lintegral_enorm_sq_eq _ hGc.aestronglyMeasurable, eLpNorm_stft hφ2 hg, hφ, one_mul]
@@ -436,11 +438,8 @@ theorem exists_eventually_enorm_integral_sub_sum_le {g : Rd d → ℂ} (hg : Mem
         ‖(∫ z in ball w R, ∑' a : Λ, stft φ (e a) z * conj (stft φ (tfShift (a : Phase d) g) z)) -
             ∑ a ∈ T, ∫ t, e a t * conj (tfShift (a : Phase d) g t)‖ₑ ≤
           η * volume (ball (0 : Phase d) R) := by
-  obtain ⟨N, hNe⟩ := ENat.ne_top_iff_exists.1 hΛ.ne
+  obtain ⟨N, hNe, hN⟩ := hΛ.exists_isRelSep
   have hrel : rel Λ ≤ N := hNe.ge
-  have hN : Loc.IsRelSep N ((↑) : Λ → Phase d) := fun x ↦ by
-    rw [← Subtype.val_injective.encard_image, Subtype.image_preimage_coe]
-    exact (le_iSup (fun x ↦ (Λ ∩ ball x 1).encard) x).trans hrel
   have := hN.countable
   set n := Module.finrank ℝ (Phase d)
   set V := volume (ball (0 : Phase d) 1)
@@ -463,9 +462,8 @@ theorem exists_eventually_enorm_integral_sub_sum_le {g : Rd d → ℂ} (hg : Mem
     Measure.addHaar_ball_of_pos volume w hR0
   have hvol0 : volume (ball (0 : Phase d) R) = ENNReal.ofReal (R ^ n) * V :=
     Measure.addHaar_ball_of_pos volume 0 hR0
-  have hAfin : (((↑) : Λ → Phase d) ⁻¹' (ball w (R + r) \ ball w (R - r))).Finite := by
-    obtain ⟨N', hN'⟩ := Loc.IsRelSep.exists_encard_le (E := Phase d) N (R + r)
-    exact (finite_of_encard_le_coe (hN' hN w)).subset (preimage_mono sdiff_subset)
+  have hAfin : (((↑) : Λ → Phase d) ⁻¹' (ball w (R + r) \ ball w (R - r))).Finite :=
+    (finite_preimage_ball hN w (R + r)).subset (preimage_mono sdiff_subset)
   refine (enorm_integral_sub_sum_stft_le hg hφ e he K heK hbes htail2 (htail1 hN) (hM hN) T
     hAfin.toFinset hT fun a ha ↦ hAfin.mem_toFinset.2 ha).trans ?_
   have hTc : (T.card : ℝ≥0∞) ≤ c * volume (ball w R) := by

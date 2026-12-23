@@ -104,21 +104,18 @@ theorem upperDensity_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   change c * limsup (f ∘ fun R ↦ R / r) atTop = c * limsup f atTop
   rw [limsup_comp, hmap]
 
-/-- The inner product of two classes of functions of `L²`. -/
-private lemma inner_toLp_eq {h k : Rd d → ℂ} (hh : MemLp h 2) (hk : MemLp k 2) :
-    ⟪hh.toLp h, hk.toLp k⟫_ℂ = ∫ t, k t * conj (h t) := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hh.coeFn_toLp, hk.coeFn_toLp] with t a b
-  rw [a, b, RCLike.inner_apply]
-
 /-- The transform of a class of `L²` as an inner product. -/
 private lemma stft_coe_eq_inner {h : Rd d → ℂ} (hh : MemLp h 2)
     (u : Lp ℂ 2 (volume : Measure (Rd d))) (z : Phase d) :
     stft h u z = ⟪(memLp_tfShift hh z).toLp _, u⟫_ℂ := by
   conv_rhs => rw [← Lp.toLp_coeFn u (Lp.memLp u)]
-  rw [inner_toLp_eq]
+  rw [inner_toLp_eq_integral_mul_conj]
   rfl
+
+/-- The time–frequency shifts of a normalized function are unit vectors of `L²`. -/
+private lemma norm_toLp_tfShift {φ : Rd d → ℂ} (hφ2 : MemLp φ 2) (hφ : eLpNorm φ 2 = 1)
+    (z : Phase d) : ‖(memLp_tfShift hφ2 z).toLp _‖ = 1 := by
+  rw [Lp.norm_toLp, eLpNorm_tfShift 2 hφ2.aestronglyMeasurable, hφ, ENNReal.toReal_one]
 
 /-- The core lemma for a system `(e_λ)` of `L²` with a Bessel bound. -/
 private lemma eventually_enorm_integral_inner_sub_sum_le {g : Rd d → ℂ} (hg : MemLp g 2)
@@ -135,8 +132,7 @@ private lemma eventually_enorm_integral_inner_sub_sum_le {g : Rd d → ℂ} (hg 
             ∑ a ∈ T, ⟪(memLp_tfShift hg (a : Phase d)).toLp _, e a⟫_ℂ‖ₑ ≤
           η * volume (ball (0 : Phase d) R) := by
   have hφ2 : MemLp φ 2 := φ.memLp 2 two_ne_zero
-  have hunorm : ∀ z, ‖u z‖ = 1 := fun z ↦ by
-    rw [hu, Lp.norm_toLp, eLpNorm_tfShift 2 hφ2.aestronglyMeasurable, hφ, ENNReal.toReal_one]
+  have hunorm : ∀ z, ‖u z‖ = 1 := fun z ↦ by rw [hu, norm_toLp_tfShift hφ2 hφ]
   set L : ℝ≥0 := (Real.sqrt K).toNNReal with hL
   have hL2 : (L : ℝ≥0∞) ^ 2 = ENNReal.ofReal K := by
     rw [hL, ← ENNReal.ofReal.eq_def, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt hK]
@@ -155,7 +151,7 @@ private lemma eventually_enorm_integral_inner_sub_sum_le {g : Rd d → ℂ} (hg 
     rw [hunorm, one_pow, mul_one]
   have hstftg : ∀ (a : Λ) z, conj (stft φ (tfShift (a : Phase d) g) z) =
       ⟪(memLp_tfShift hg (a : Phase d)).toLp _, u z⟫_ℂ := fun a z ↦ by
-    rw [hu, inner_toLp_eq, stft, ← integral_conj]
+    rw [hu, inner_toLp_eq_integral_mul_conj, stft, ← integral_conj]
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
     simp only [map_mul, RingHomCompTriple.comp_apply, RingHom.id_apply, mul_comm]
   have hs : ∀ a : Λ, ∫ t, e a t * conj (tfShift (a : Phase d) g t) =
@@ -171,9 +167,8 @@ private lemma eventually_enorm_integral_inner_sub_sum_le {g : Rd d → ℂ} (hg 
 private lemma exists_finset_mem_ball {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ)
     (w : Phase d) (R : ℝ) : ∃ T : Finset Λ, (∀ a : Λ, a ∈ T ↔ (a : Phase d) ∈ ball w R) ∧
       ((Λ ∩ ball w R).encard : ℝ≥0∞) = T.card := by
-  obtain ⟨N, hN⟩ := Loc.isRelativelySeparated_iff.1 (isRelativelySeparated_iff.1 hΛ)
-  obtain ⟨N', hN'⟩ := Loc.IsRelSep.exists_encard_le (E := Phase d) N R
-  have hfin : (((↑) : Λ → Phase d) ⁻¹' ball w R).Finite := finite_of_encard_le_coe (hN' hN w)
+  obtain ⟨N, -, hN⟩ := hΛ.exists_isRelSep
+  have hfin := finite_preimage_ball hN w R
   refine ⟨hfin.toFinset, fun a ↦ hfin.mem_toFinset, ?_⟩
   rw [← Subtype.image_preimage_coe, Subtype.val_injective.encard_image,
     hfin.encard_eq_coe_toFinset_card, ENat.toENNReal_coe]
@@ -215,9 +210,8 @@ theorem one_le_lowerDensity {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase
   obtain ⟨φ, -, hφ⟩ := exists_schwartz_eLpNorm_two_eq_one d
   have hφ2 : MemLp φ 2 := φ.memLp 2 two_ne_zero
   set u : Phase d → Lp ℂ 2 (volume : Measure (Rd d)) := fun z ↦
-    (memLp_tfShift hφ2 z).toLp _ with hu
-  have hunorm : ∀ z, ‖u z‖ = 1 := fun z ↦ by
-    rw [hu, Lp.norm_toLp, eLpNorm_tfShift 2 hφ2.aestronglyMeasurable, hφ, ENNReal.toReal_one]
+    (memLp_tfShift hφ2 z).toLp _
+  have hunorm : ∀ z, ‖u z‖ = 1 := fun z ↦ norm_toLp_tfShift hφ2 hφ z
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ tsub_le_iff_right.1 ?_
   have hε0 : (ε : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hε.ne'
   refine le_liminf_of_le (h := ?_)
@@ -258,24 +252,17 @@ private lemma riesz_bounds {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase 
           ‖∑ a ∈ s, c a • (memLp_tfShift hg (a : Phase d)).toLp _‖ ^ 2 ∧
         ‖∑ a ∈ s, c a • (memLp_tfShift hg (a : Phase d)).toLp _‖ ^ 2 ≤
           B * ∑ a ∈ s, ‖c a‖ ^ 2 := by
-  classical
   obtain ⟨A, B, hA, hAB⟩ := h
   refine ⟨A, max B 0, hA, fun s c ↦ ?_⟩
-  set c' : Λ →₀ ℂ := Finsupp.onFinset s (fun a ↦ if a ∈ s then c a else 0)
-    fun a ha ↦ by_contra fun h' ↦ ha (ite_eq_right h')
-  have hc' : ∀ a ∈ s, c' a = c a := fun a ha ↦ by
-    simp only [c', Finsupp.onFinset_apply, ite_eq_left ha]
-  have hsupp : c'.support ⊆ s := Finsupp.support_onFinset_subset
-  have h1 : ∑ a ∈ c'.support, ‖c' a‖ₑ ^ 2 = ENNReal.ofReal (∑ a ∈ s, ‖c a‖ ^ 2) := by
-    rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _,
-      Finset.sum_subset hsupp fun a _ h' ↦ by
-        rw [Finsupp.notMem_support_iff.1 h', eNorm_zero, zero_pow two_ne_zero]]
-    exact Finset.sum_congr rfl fun a ha ↦ by
-      rw [hc' a ha, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  obtain ⟨c', h1, hsyn⟩ := exists_finsupp_synthesis_eq (fun a : Λ ↦ tfShift (a : Phase d) g) s c
+  replace h1 : ∑ a ∈ c'.support, ‖c' a‖ₑ ^ 2 = ENNReal.ofReal (∑ a ∈ s, ‖c a‖ ^ 2) := by
+    rw [h1, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _]
+    exact Finset.sum_congr rfl fun a _ ↦ by
+      rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   set v := ∑ a ∈ s, c a • (memLp_tfShift hg (a : Phase d)).toLp _
   have h2 : eLpNorm (fun t ↦ ∑ a ∈ c'.support, c' a * tfShift (a : Phase d) g t) 2 ^ 2 =
       ENNReal.ofReal (‖v‖ ^ 2) := by
-    have h3 : (fun t ↦ ∑ a ∈ c'.support, c' a * tfShift (a : Phase d) g t) =ᵐ[volume] v := by
+    have h3 : (fun t ↦ ∑ a ∈ s, c a * tfShift (a : Phase d) g t) =ᵐ[volume] v := by
       have h4 : ∀ᵐ t, ∀ a ∈ s, (c a • (memLp_tfShift hg (a : Phase d)).toLp _) t =
           c a * tfShift (a : Phase d) g t := by
         refine (ae_ball_iff s.countable_toSet).2 fun a _ ↦ ?_
@@ -284,10 +271,9 @@ private lemma riesz_bounds {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase 
         rw [h5, Pi.smul_apply, h6, smul_eq_mul]
       filter_upwards [h4, Lp.coeFn_fun_finsetSum s
         fun a ↦ c a • (memLp_tfShift hg (a : Phase d)).toLp _] with t h5 h6
-      rw [h6, Finset.sum_subset hsupp fun a _ h' ↦ by
-        rw [Finsupp.notMem_support_iff.1 h', zero_mul]]
-      exact Finset.sum_congr rfl fun a ha ↦ by rw [h5 a ha, hc' a ha]
-    rw [eLpNorm_congr_ae h3, ← Lp.eNorm_def, ← ofReal_norm,
+      rw [h6]
+      exact Finset.sum_congr rfl fun a ha ↦ (h5 a ha).symm
+    rw [hsyn, eLpNorm_congr_ae h3, ← Lp.eNorm_def, ← ofReal_norm,
       ENNReal.ofReal_pow (norm_nonneg _)]
   obtain ⟨h3, h4⟩ := hAB c'
   rw [h1, h2] at h3 h4
@@ -308,9 +294,8 @@ theorem upperDensity_le_one {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase
   obtain ⟨φ, -, hφ⟩ := exists_schwartz_eLpNorm_two_eq_one d
   have hφ2 : MemLp φ 2 := φ.memLp 2 two_ne_zero
   set u : Phase d → Lp ℂ 2 (volume : Measure (Rd d)) := fun z ↦
-    (memLp_tfShift hφ2 z).toLp _ with hu
-  have hunorm : ∀ z, ‖u z‖ = 1 := fun z ↦ by
-    rw [hu, Lp.norm_toLp, eLpNorm_tfShift 2 hφ2.aestronglyMeasurable, hφ, ENNReal.toReal_one]
+    (memLp_tfShift hφ2 z).toLp _
+  have hunorm : ∀ z, ‖u z‖ = 1 := fun z ↦ norm_toLp_tfShift hφ2 hφ z
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   have hε0 : (ε : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hε.ne'
   refine limsup_le_of_le (h := ?_)

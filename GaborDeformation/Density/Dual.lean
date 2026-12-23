@@ -68,10 +68,12 @@ private lemma exists_equiv_of_coercive (S : H →L[ℂ] H) {A : ℝ} (hA : 0 < A
     exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h2)
   exact ⟨ContinuousLinearEquiv.ofBijective S hker hran, fun u ↦ rfl⟩
 
+/-- The square of the norm of `ℓ²` is the sum of the squares. -/
 private lemma lp_two_norm_sq (c : lp (fun _ : ι ↦ ℂ) 2) : ‖c‖ ^ 2 = ∑' i, ‖c i‖ ^ 2 := by
   have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) c
   simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h
 
+/-- The squares of a sequence of `ℓ²` are summable. -/
 private lemma lp_two_summable (c : lp (fun _ : ι ↦ ℂ) 2) : Summable fun i ↦ ‖c i‖ ^ 2 := by
   have h := (lp.memℓp c).summable (p := 2) (by norm_num)
   simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h

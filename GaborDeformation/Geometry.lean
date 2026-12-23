@@ -37,9 +37,7 @@ private lemma isRelativelySeparated_of_upper {g : Rd d → ℂ} (hg : MemLp g 2)
     IsRelativelySeparated Λ := by
   have h00 : stft g g 0 ≠ 0 := fun h0 ↦ by
     have h1 : stft g g 0 = ((∫ t, ‖g t‖ ^ 2 : ℝ) : ℂ) := by
-      rw [stft, tfShift_zero, ← integral_complex_ofReal]
-      refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-      simp [RCLike.mul_conj]
+      rw [stft, tfShift_zero, integral_mul_conj_self]
     rw [h1, Complex.ofReal_eq_zero, integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
       ((memLp_two_iff_integrable_sq_norm hg.aestronglyMeasurable).1 hg)] at h0
     exact hg0 (h0.mono fun t ht ↦ by simpa using ht)
@@ -69,7 +67,7 @@ private lemma isRelativelySeparated_of_upper {g : Rd d → ℂ} (hg : MemLp g 2)
         rw [mem_ball_zero_iff, ← dist_eq_norm]
         exact a.property
       refine pow_le_pow_left₀ zero_le ?_ 2
-      rw [← ofReal_norm (stft g (tfShift z g) _), norm_stft_tfShift, ofReal_norm]
+      rw [enorm_stft_tfShift]
       exact (hsub ha).le
     have h3 := (ENNReal.le_div_iff_mul_le (Or.inl (pow_ne_zero 2 hc0))
       (Or.inr hT)).2 h1
@@ -133,7 +131,7 @@ private lemma isRelativelyDense_of_lower {g : Rd d → ℂ} (hg : MemLp g 2)
       rw [dist_comm, dist_eq_norm] at this
       exact le_trans (by linarith) this
     rw [indicator_of_mem ha]
-    simp only [hΘ, ← ofReal_norm, norm_stft_tfShift]
+    simp only [hΘ, enorm_stft_tfShift]
   have h3 : thickening 1 S ⊆ {u : Phase d | (n : ℝ) + -1 < ‖u‖} := fun u hu ↦ by
     obtain ⟨v, hv, huv⟩ := mem_thickening_iff.1 hu
     have h4 := norm_sub_norm_le v u
@@ -217,6 +215,7 @@ theorem lemma2_2b {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase d)}
     ((memLp_tfShift hg u).sub hg).aestronglyMeasurable] at h1
   exact hus.not_ge h1
 
+/-- Translates of a set that gives a frame give a frame. -/
 private lemma isGaborFrame_translate {g : Rd d → ℂ} {Λ : Set (Phase d)} (z : Phase d)
     (h : IsGaborFrame g Λ) : IsGaborFrame g ((fun a ↦ a + z) '' Λ) := by
   obtain ⟨A, B, hA, hframe⟩ := h
@@ -224,10 +223,11 @@ private lemma isGaborFrame_translate {g : Rd d → ℂ} {Λ : Set (Phase d)} (z 
   have h1 := hframe (tfShift (-z) f) (memLp_tfShift hf _)
   rw [eLpNorm_tfShift 2 hf.aestronglyMeasurable] at h1
   have h2 (a : Λ) : ‖stft g (tfShift (-z) f) a‖ₑ = ‖stft g f ((a : Phase d) + z)‖ₑ := by
-    rw [← ofReal_norm, norm_stft_tfShift, sub_neg_eq_add, ofReal_norm]
+    rw [enorm_stft_tfShift, sub_neg_eq_add]
   simp only [h2] at h1
   rwa [tsum_image (fun b ↦ ‖stft g f b‖ₑ ^ 2) (add_left_injective z).injOn]
 
+/-- Translating by `z` and then by `-z` gives the set back. -/
 private lemma image_add_neg (Λ : Set (Phase d)) (z : Phase d) :
     (fun a ↦ a + -z) '' ((fun a ↦ a + z) '' Λ) = Λ := by
   rw [image_image]
@@ -239,6 +239,7 @@ theorem isGaborFrame_translate_iff (g : Rd d → ℂ) (Λ : Set (Phase d)) (z : 
   refine ⟨fun h ↦ ?_, isGaborFrame_translate z⟩
   simpa only [image_add_neg] using isGaborFrame_translate (-z) h
 
+/-- Translates of a set that gives a Riesz sequence give a Riesz sequence. -/
 private lemma isGaborRieszSequence_translate {g : Rd d → ℂ} (hg : MemLp g 2)
     {Λ : Set (Phase d)} (z : Phase d) (h : IsGaborRieszSequence g Λ) :
     IsGaborRieszSequence g ((fun a ↦ a + z) '' Λ) := by
@@ -294,29 +295,33 @@ theorem isGaborRieszSequence_translate_iff {g : Rd d → ℂ} (hg : MemLp g 2) (
   refine ⟨fun h ↦ ?_, isGaborRieszSequence_translate hg z⟩
   simpa only [image_add_neg] using isGaborRieszSequence_translate hg (-z) h
 
+/-- Coefficients on a finite set, seen as a finitely supported sequence: the sum of the squares and
+the synthesis do not change. -/
+theorem exists_finsupp_synthesis_eq {ι α : Type*} (g : ι → α → ℂ) (s : Finset ι) (c : ι → ℂ) :
+    ∃ c' : ι →₀ ℂ, ∑ j ∈ c'.support, ‖c' j‖ₑ ^ 2 = ∑ j ∈ s, ‖c j‖ₑ ^ 2 ∧
+      (fun t ↦ ∑ j ∈ c'.support, c' j * g j t) = fun t ↦ ∑ j ∈ s, c j * g j t := by
+  classical
+  set c' : ι →₀ ℂ := Finsupp.indicator s fun j _ ↦ c j with hc'
+  have hsum {M : Type} [AddCommMonoid M] (F : ι → ℂ → M) (hF : ∀ j, F j 0 = 0) :
+      ∑ j ∈ c'.support, F j (c' j) = ∑ j ∈ s, F j (c j) := by
+    rw [Finset.sum_subset (Finsupp.support_indicator_subset _ _) fun j _ hj ↦ by
+      rw [Finsupp.notMem_support_iff.1 hj, hF]]
+    exact Finset.sum_congr rfl fun j hj ↦ by rw [hc', Finsupp.indicator_of_mem hj]
+  exact ⟨c', hsum (fun _ x ↦ ‖x‖ₑ ^ 2) (by simp),
+    funext fun t ↦ hsum (fun j x ↦ x * g j t) fun _ ↦ zero_mul _⟩
+
+/-- The square root of a square, in `[0, ∞]`. -/
 private lemma sq_rpow_half (x : ℝ≥0∞) : (x ^ 2) ^ (1 / 2 : ℝ) = x := by
-  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-  norm_num
-
-private lemma lpNorm_two {ι : Type*} (c : ι → ℂ) :
-    lpNorm 2 c = (∑' i, ‖c i‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
-  simp [lpNorm]
-
-private lemma lpNorm_two_sq {ι : Type*} (c : ι → ℂ) : lpNorm 2 c ^ 2 = ∑' i, ‖c i‖ₑ ^ 2 := by
-  rw [lpNorm_two, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-  norm_num
-
-private lemma eLpNorm_schwartz_two_ne (hφ : φ ≠ 0) : eLpNorm φ 2 ≠ 0 ∧ eLpNorm φ 2 ≠ ∞ := by
-  refine ⟨fun h ↦ hφ ?_, (φ.memLp 2 two_ne_zero volume).eLpNorm_ne_top⟩
-  have h0 := (eLpNorm_eq_zero_iff two_ne_zero).1 h
-  exact DFunLike.coe_injective ((Continuous.ae_eq_iff_eq volume φ.continuous continuous_zero).1 h0)
+  rw [one_div]
+  exact ENNReal.pow_rpow_inv_natCast two_ne_zero x
 
 /-- For `g ∈ M¹` and a relatively separated set, `G(g, Λ)` is a frame for `L²` if and only if it is
 a `2`-frame for `M²`. -/
 theorem isGaborFrame_iff_two (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
     {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) :
     IsGaborFrame g Λ ↔ IsGaborPFrame φ 2 g Λ := by
-  obtain ⟨hP0, hPtop⟩ := eLpNorm_schwartz_two_ne hφ
+  have hP0 := eLpNorm_two_schwartz_ne_zero hφ
+  have hPtop : eLpNorm φ 2 ≠ ∞ := (φ.memLp 2 two_ne_zero volume).eLpNorm_ne_top
   set P := eLpNorm φ 2
   have hcoef {f : 𝓢'(Rd d, ℂ)} {h : Rd d → ℂ} (hh : MemLp h 2) (hf : IsRepresentedBy f h) :
       (fun a : Λ ↦ modPairing φ f (tfShift (a : Phase d) g)) = fun a : Λ ↦ stft g h a :=
@@ -362,11 +367,12 @@ if it is a `2`-Riesz sequence in `M²`. -/
 theorem isGaborRieszSequence_iff_two (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g)
     {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) :
     IsGaborRieszSequence g Λ ↔ IsGaborPRiesz φ 2 g Λ := by
-  obtain ⟨hP0, hPtop⟩ := eLpNorm_schwartz_two_ne hφ
+  have hP0 := eLpNorm_two_schwartz_ne_zero hφ
+  have hPtop : eLpNorm φ 2 ≠ ∞ := (φ.memLp 2 two_ne_zero volume).eLpNorm_ne_top
   set P := eLpNorm φ 2
   obtain ⟨Φ, -, hΦ⟩ := exists_isLocalizedFamily_gabor φ hg
-  obtain ⟨N, hN⟩ := isRelativelySeparated_iff.1 hΛ
-  have hF := hΦ ((↑) : Λ → Phase d) N (Loc.isRelSep_coe hN)
+  obtain ⟨N, -, hrel⟩ := hΛ.exists_isRelSep
+  have hF := hΦ ((↑) : Λ → Phase d) N hrel
   constructor
   · rintro ⟨A, B, hA, hR⟩
     refine ⟨ENNReal.ofReal A ^ (1 / 2 : ℝ) * P,
@@ -375,27 +381,12 @@ theorem isGaborRieszSequence_iff_two (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : I
     set S : Finset Λ → Rd d → ℂ := fun s t ↦ ∑ j ∈ s, c j * tfShift (j : Phase d) g t
     have hle (s : Finset Λ) :
         ENNReal.ofReal A * ∑ j ∈ s, ‖c j‖ₑ ^ 2 ≤ (eLpNorm h 2 + eLpNorm (h - S s) 2) ^ 2 := by
-      classical
-      set c' : Λ →₀ ℂ := Finsupp.onFinset s (fun j ↦ if j ∈ s then c j else 0)
-        fun j hj ↦ by
-          by_contra h'
-          exact hj (ite_eq_right h')
-      have hsub : c'.support ⊆ s := Finsupp.support_onFinset_subset
-      have hc' {j : Λ} (hj : j ∈ s) : c' j = c j := ite_eq_left hj
-      have h0 {j : Λ} (hj : j ∈ s) (hj' : j ∉ c'.support) : c j = 0 := by
-        rw [← hc' hj]
-        exact Finsupp.notMem_support_iff.1 hj'
-      have h1 : ∑ j ∈ c'.support, ‖c' j‖ₑ ^ 2 = ∑ j ∈ s, ‖c j‖ₑ ^ 2 := by
-        rw [Finset.sum_congr rfl fun j hj ↦ by rw [hc' (hsub hj)]]
-        exact Finset.sum_subset hsub fun j hj hj' ↦ by simp [h0 hj hj']
-      have h2 : (fun t ↦ ∑ j ∈ c'.support, c' j * tfShift (j : Phase d) g t) = S s := by
-        funext t
-        rw [Finset.sum_congr rfl fun j hj ↦ by rw [hc' (hsub hj)]]
-        exact Finset.sum_subset hsub fun j hj hj' ↦ by simp [h0 hj hj']
+      obtain ⟨c', h1, h2⟩ := exists_finsupp_synthesis_eq (fun j : Λ ↦ tfShift (j : Phase d) g) s c
       have h3 := (hR c').1
       rw [h1, h2] at h3
       refine h3.trans (pow_le_pow_left₀ zero_le ?_ 2)
       have h4 : S s = h - (h - S s) := (sub_sub_cancel _ _).symm
+      change eLpNorm (S s) 2 ≤ _
       conv_lhs => rw [h4]
       exact eLpNorm_sub_le one_le_two
     have h1 : Tendsto (fun s : Finset Λ ↦ (eLpNorm h 2 + eLpNorm (h - S s) 2) ^ 2) atTop

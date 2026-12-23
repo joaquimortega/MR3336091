@@ -18,8 +18,8 @@ constants depend only on the envelope and on the relative separation.
 
 ## Implementation notes
 
-* `exists_sup1_le_norm` gives row and column bounds that are linear in the amalgam norm of the
-  envelope; this gives the factor `‖g‖_{M¹}` in the bounds for Gabor systems.
+* The row and column bounds of the Schur test are linear in the amalgam norm of the envelope; this
+  gives the factor `‖g‖_{M¹}` in the bounds for Gabor systems.
 * `exists_synthesis_eq_lp` shows that the family `(c_j F_j)_j` is summable in `L²`.
 * NOTEBOOK: in the second identity of (12) the printed prefactors `e^{±2πi x ξ}` do not agree;
   see `modStft_distShift_neg`.
@@ -47,6 +47,8 @@ section Helpers
 
 /-! ### Auxiliary bounds -/
 
+/-- Row and column bounds for the local suprema of an envelope at a relatively separated family,
+linear in the amalgam norm of the envelope. -/
 private lemma exists_sup1_le_norm (d : ℕ) : ∃ A : ℝ≥0, ∀ (Φ : Phase d → ℝ≥0∞) (N : ℕ)
     {J : Type} (y : J → Phase d), Loc.IsRelSep N y →
     (∀ x, ∑' j, Loc.sup1 Φ (x - y j) ≤ (A * N + 1) * Loc.amalgamNorm Φ) ∧
@@ -64,6 +66,7 @@ private lemma exists_sup1_le_norm (d : ℕ) : ∃ A : ℝ≥0, ∀ (Φ : Phase d
   · rw [lintegral_sub_right_eq_self (Loc.sup1 Φ) (y j), ← Loc.amalgamNorm_eq]
     exact le_mul_of_one_le_left' le_add_self
 
+/-- The `ℓ^p` norm of the zero sequence. -/
 private lemma lpE_zero {ι : Type*} {p : ℝ≥0∞} (hp : 1 ≤ p) :
     Loc.lpE p (fun _ : ι ↦ 0) = 0 := by
   unfold Loc.lpE
@@ -72,6 +75,7 @@ private lemma lpE_zero {ι : Type*} {p : ℝ≥0∞} (hp : 1 ≤ p) :
   · have hq : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' h
     simp [hq]
 
+/-- A constant factor goes out of the `ℓ^p` norm. -/
 private lemma lpE_const_mul_le {ι : Type*} {p : ℝ≥0∞} (hp : 1 ≤ p) (a : ℝ≥0∞)
     (g : ι → ℝ≥0∞) : Loc.lpE p (fun i ↦ a * g i) ≤ a * Loc.lpE p g := by
   unfold Loc.lpE
@@ -82,6 +86,7 @@ private lemma lpE_const_mul_le {ι : Type*} {p : ℝ≥0∞} (hp : 1 ≤ p) (a :
     rw [ENNReal.tsum_mul_left, ENNReal.mul_rpow_of_nonneg _ _ (by positivity : 0 ≤ 1 / p.toReal),
       ← ENNReal.rpow_mul, mul_one_div_cancel hq.ne', ENNReal.rpow_one]
 
+/-- The triangle inequality in `ℓ^p` for a finite sum. -/
 private lemma lpE_sum_le {ι κ : Type*} [Countable ι] {p : ℝ≥0∞} (hp : 1 ≤ p) (s : Finset κ)
     (g : κ → ι → ℝ≥0∞) : Loc.lpE p (fun i ↦ ∑ k ∈ s, g k i) ≤ ∑ k ∈ s, Loc.lpE p (g k) := by
   classical
@@ -91,28 +96,35 @@ private lemma lpE_sum_le {ι κ : Type*} [Countable ι] {p : ℝ≥0∞} (hp : 1
     simp only [Finset.sum_insert ha]
     exact (Loc.lpE_add_le hp _ _).trans (add_le_add le_rfl ih)
 
-private lemma integral_norm_sq_pos (hφ : φ ≠ 0) : 0 < ∫ t, ‖φ t‖ ^ 2 := by
-  obtain ⟨t, ht⟩ : ∃ t, φ t ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hφ (by ext t; simp [h t])
-  exact integral_pos_of_integrable_nonneg_ne_zero (x := t) (φ.continuous.norm.pow 2)
-    ((memLp_two_iff_integrable_sq_norm (φ.memLp 2 two_ne_zero volume).aestronglyMeasurable).1
-      (φ.memLp 2 two_ne_zero volume))
-    (fun _ ↦ sq_nonneg _) (by simpa using ht)
+/-- A nonzero Schwartz function has a nonzero norm in `L²`. -/
+theorem eLpNorm_two_schwartz_ne_zero (hφ : φ ≠ 0) : eLpNorm φ 2 ≠ 0 := fun h ↦ by
+  have h0 := (eLpNorm_eq_zero_iff two_ne_zero).1 h
+  exact hφ (DFunLike.coe_injective
+    ((Continuous.ae_eq_iff_eq volume φ.continuous continuous_zero).1 h0))
 
-private lemma integral_self_mul_conj (φ : 𝓢(Rd d, ℂ)) :
-    ∫ t, φ t * conj (φ t) = ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) := by
-  rw [← integral_complex_ofReal]
-  refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-  simp [RCLike.mul_conj]
+/-- The square of the norm of `ℓ²`. -/
+theorem lpNorm_two_sq {ι : Type*} (c : ι → ℂ) : lpNorm 2 c ^ 2 = ∑' i, ‖c i‖ₑ ^ 2 := by
+  have h2 : (2 : ℝ≥0∞).toReal = ((2 : ℕ) : ℝ) := by norm_num
+  rw [lpNorm, ite_eq_right ENNReal.ofNat_ne_top, h2, one_div,
+    ENNReal.rpow_inv_natCast_pow two_ne_zero]
+  simp only [ENNReal.rpow_natCast]
+
+/-- The norm of `ℓ²` is the square root of the sum of the squares. -/
+theorem lpNorm_two {ι : Type*} (c : ι → ℂ) :
+    lpNorm 2 c = (∑' i, ‖c i‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
+  rw [← lpNorm_two_sq, one_div]
+  exact (ENNReal.pow_rpow_inv_natCast two_ne_zero _).symm
+
+/-- A term of a sequence is bounded by the norm of `ℓ^∞`. -/
+private lemma eNorm_le_lpNorm_top {ι : Type*} (c : ι → ℂ) (i : ι) : ‖c i‖ₑ ≤ lpNorm ∞ c :=
+  (Loc.le_lpE le_top _ i).trans_eq (Loc.lpNorm_eq_lpE _ _).symm
 
 /-- Moyal's identity for the window `φ` in both factors. -/
 private lemma integral_stft_window {F h : Rd d → ℂ} (hF : MemLp F 2) (hh : MemLp h 2) :
     ∫ z, stft φ F z * conj (stft φ h z) =
       (∫ t, F t * conj (h t)) * ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) := by
   have hφ2 := φ.memLp 2 two_ne_zero volume
-  rw [integral_stft_mul_conj_stft hφ2 hF hφ2 hh, integral_self_mul_conj]
+  rw [integral_stft_mul_conj_stft hφ2 hF hφ2 hh, integral_mul_conj_self (⇑φ)]
 
 end Helpers
 
@@ -126,23 +138,28 @@ measurable. -/
 private def kern (Φ : Phase d → ℝ≥0∞) (y : S → J → Phase d) (j : J) (z : Phase d) : ℝ≥0∞ :=
   ∑ s, Loc.sup1 Φ (z - y s j)
 
+/-- The majorant is measurable. -/
 private lemma measurable_kern (j : J) : Measurable (kern Φ y j) :=
   Finset.measurable_sum _ fun s _ ↦ (Loc.measurable_sup1 Φ).comp (measurable_sub_const (y s j))
 
+/-- The transforms are bounded by the majorant. -/
 private lemma IsLocalizedFamily.le_kern (hF : IsLocalizedFamily φ Φ N y F) (j : J)
     (z : Phase d) : ‖stft φ (F j) z‖ₑ ≤ kern Φ y j z :=
   (hF.le j z).trans (Finset.sum_le_sum fun _ _ ↦ Loc.le_sup1 _ _)
 
+/-- The transforms of a localized family are continuous. -/
 private lemma IsLocalizedFamily.continuous_stft (hF : IsLocalizedFamily φ Φ N y F) (j : J) :
     Continuous (stft φ (F j)) :=
   GaborDeformation.continuous_stft (φ.memLp 2 two_ne_zero volume) (hF.memLp j)
 
+/-- The index set is countable, unless the sum of envelopes is empty. -/
 private lemma IsLocalizedFamily.countable_or (hF : IsLocalizedFamily φ Φ N y F) :
     Countable J ∨ IsEmpty S := by
   rcases isEmpty_or_nonempty S with h | ⟨⟨s⟩⟩
   · exact Or.inr h
   · exact Or.inl (hF.relSep s).countable
 
+/-- The sum of the majorants over the family is bounded, uniformly in the point. -/
 private lemma tsum_kern_le {A : ℝ≥0}
     (hA : ∀ (N : ℕ) {J : Type} (y : J → Phase d), Loc.IsRelSep N y →
       ∀ x, ∑' j, Loc.sup1 Φ (x - y j) ≤ (A * N + 1) * Loc.amalgamNorm Φ)
@@ -153,16 +170,19 @@ private lemma tsum_kern_le {A : ℝ≥0}
   refine (Finset.sum_le_sum fun s _ ↦ hA N (y s) (hy s) z).trans_eq ?_
   simp
 
+/-- The constant of the bounds of Schur type is finite. -/
+private lemma schurConst_ne_top {Φ : Phase d → ℝ≥0∞} (hΦ : Loc.amalgamNorm Φ < ∞)
+    (S : Type) [Fintype S] (A : ℝ≥0) (N : ℕ) :
+    (Fintype.card S : ℝ≥0∞) * ((A * N + 1) * Loc.amalgamNorm Φ) ≠ ∞ := by
+  have := hΦ.ne
+  finiteness
+
 /-- The integrals of the majorant against a function add up to a multiple of its integral. -/
 private lemma IsLocalizedFamily.exists_tsum_lintegral_le (hF : IsLocalizedFamily φ Φ N y F) :
     ∃ B : ℝ≥0∞, B ≠ ∞ ∧ ∀ D : Phase d → ℝ≥0∞, Measurable D →
       ∑' j, ∫⁻ z, kern Φ y j z * D z ≤ B * ∫⁻ z, D z := by
   obtain ⟨A, hA⟩ := exists_sup1_le_norm d
-  have hB : (Fintype.card S : ℝ≥0∞) * ((A * N + 1) * Loc.amalgamNorm Φ) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.mul_ne_top
-      (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top _),
-        ENNReal.one_ne_top⟩) hF.norm_lt_top.ne)
-  refine ⟨_, hB, fun D hD ↦ ?_⟩
+  refine ⟨_, schurConst_ne_top hF.norm_lt_top S A N, fun D hD ↦ ?_⟩
   rcases hF.countable_or with hJ | hS
   swap
   · simp [kern]
@@ -173,6 +193,7 @@ private lemma IsLocalizedFamily.exists_tsum_lintegral_le (hF : IsLocalizedFamily
   rw [ENNReal.tsum_mul_right]
   exact mul_le_mul' (tsum_kern_le (fun N J y h ↦ (hA Φ N y h).1) hF.relSep z) le_rfl
 
+/-- The bound of the analysis operator of a localized family, with an explicit constant. -/
 private lemma IsLocalizedFamily.lpNorm_modPairing_le {A : ℝ≥0}
     (hA : ∀ (N : ℕ) {J : Type} (y : J → Phase d), Loc.IsRelSep N y →
       (∀ x, ∑' j, Loc.sup1 Φ (x - y j) ≤ (A * N + 1) * Loc.amalgamNorm Φ) ∧
@@ -213,6 +234,7 @@ private lemma IsLocalizedFamily.lpNorm_modPairing_le {A : ℝ≥0}
   refine (Finset.sum_le_sum fun s _ ↦ hs s).trans_eq ?_
   simp [mul_assoc]
 
+/-- The members of a localized family belong to `M¹`. -/
 theorem IsLocalizedFamily.isFeichtinger (hφ : φ ≠ 0) (hF : IsLocalizedFamily φ Φ N y F) (j : J) :
     IsFeichtinger (F j) := by
   rw [isFeichtinger_iff hφ (hF.memLp j)]
@@ -233,9 +255,7 @@ theorem exists_lpNorm_modPairing_le (hΦ : Loc.amalgamNorm Φ < ∞) (N : ℕ) (
   obtain ⟨A, hA⟩ := exists_sup1_le_norm d
   have hC : ‖((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ)⁻¹‖ₑ *
       (Fintype.card S * ((A * N + 1) * Loc.amalgamNorm Φ)) ≠ ∞ :=
-    ENNReal.mul_ne_top eNorm_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
-      (ENNReal.mul_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.coe_ne_top
-        (ENNReal.natCast_ne_top _), ENNReal.one_ne_top⟩) hΦ.ne))
+    ENNReal.mul_ne_top eNorm_ne_top (schurConst_ne_top hΦ S A N)
   refine ⟨(‖((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ)⁻¹‖ₑ *
     (Fintype.card S * ((A * N + 1) * Loc.amalgamNorm Φ))).toNNReal, fun {J y F} hF p hp f ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hC]
@@ -244,7 +264,7 @@ theorem exists_lpNorm_modPairing_le (hΦ : Loc.amalgamNorm Φ < ∞) (N : ℕ) (
 /-- The synthesis with bounded coefficients converges. -/
 theorem IsLocalizedFamily.exists_isSynthesis (hφ : φ ≠ 0) (hF : IsLocalizedFamily φ Φ N y F)
     {c : J → ℂ} (hc : lpNorm ∞ c < ∞) : ∃ f : 𝓢'(Rd d, ℂ), IsSynthesis F c f := by
-  have hc2 := integral_norm_sq_pos hφ
+  have hc2 := integral_norm_sq_pos_of_ne_zero hφ
   set c2 : ℝ := ∫ t, ‖φ t‖ ^ 2 with hc2def
   have hc20 : (c2 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hc2.ne'
   obtain ⟨V, hV⟩ := exists_stftCLM φ
@@ -262,9 +282,7 @@ theorem IsLocalizedFamily.exists_isSynthesis (hφ : φ ≠ 0) (hF : IsLocalizedF
     exact (eLpNorm_congr_ae ((V (cj ψ)).coeFn_toLp one_ne_zero volume)).symm
   obtain ⟨B, hB, hBle⟩ := hF.exists_tsum_lintegral_le
   set M : ℝ≥0∞ := lpNorm ∞ c
-  have hcM (j : J) : ‖c j‖ₑ ≤ M := by
-    simp only [M, lpNorm, ite_true]
-    exact le_iSup (fun j ↦ ‖c j‖ₑ) j
+  have hcM (j : J) : ‖c j‖ₑ ≤ M := eNorm_le_lpNorm_top c j
   set κ : ℝ≥0∞ := ‖(c2 : ℂ)⁻¹‖ₑ
   have hK : κ * M * B ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.mul_ne_top eNorm_ne_top hc.ne) hB
@@ -316,12 +334,15 @@ theorem IsLocalizedFamily.exists_isSynthesis (hφ : φ ≠ 0) (hF : IsLocalizedF
   exact ⟨(⟨L, hLc⟩ : 𝓢(Rd d, ℂ) →L[ℂ] ℂ).toPointwiseConvergenceCLM _ _ _ _,
     fun ψ ↦ (hsum ψ).hasSum⟩
 
+/-- A distribution that is a synthesis of `(F_j)` with coefficients `c` equals `synthesis F c`. -/
 theorem IsSynthesis.eq_synthesis {F : J → Rd d → ℂ} {c : J → ℂ} {f : 𝓢'(Rd d, ℂ)}
     (hf : IsSynthesis F c f) : synthesis F c = f := by
   have h : ∃ f, IsSynthesis F c f := ⟨f, hf⟩
   rw [synthesis, dite_eq_left h]
   exact DFunLike.ext _ _ fun ψ ↦ (h.choose_spec ψ).unique (hf ψ)
 
+/-- For bounded coefficients the synthesis series of a localized family converges to
+`synthesis F c`. -/
 theorem IsLocalizedFamily.isSynthesis (hφ : φ ≠ 0) (hF : IsLocalizedFamily φ Φ N y F)
     {c : J → ℂ} (hc : lpNorm ∞ c < ∞) : IsSynthesis F c (synthesis F c) := by
   obtain ⟨f, hf⟩ := hF.exists_isSynthesis hφ hc
@@ -336,7 +357,8 @@ theorem IsLocalizedFamily.hasSum_distStft (hφ : φ ≠ 0) (hF : IsLocalizedFami
   simp only [← h]
   exact hF.isSynthesis hφ hc (conjShift z φ)
 
-private lemma IsLocalizedFamily.modNorm_synthesis_le_aux (hφ : φ ≠ 0) {A : ℝ≥0}
+/-- The bound of the synthesis operator of a localized family, with an explicit constant. -/
+private lemma IsLocalizedFamily.modNorm_synthesis_le_schur (hφ : φ ≠ 0) {A : ℝ≥0}
     (hA : ∀ (N : ℕ) {J : Type} (y : J → Phase d), Loc.IsRelSep N y →
       (∀ x, ∑' j, Loc.sup1 Φ (x - y j) ≤ (A * N + 1) * Loc.amalgamNorm Φ) ∧
         ∀ j, ∫⁻ x, Loc.sup1 Φ (x - y j) ≤ (A * N + 1) * Loc.amalgamNorm Φ)
@@ -376,21 +398,17 @@ theorem exists_modNorm_synthesis_le (hφ : φ ≠ 0) (hΦ : Loc.amalgamNorm Φ <
       IsLocalizedFamily φ Φ N y F → ∀ p : ℝ≥0∞, 1 ≤ p → ∀ c : J → ℂ,
         lpNorm p c < ∞ → modNorm φ p (synthesis F c) ≤ C * lpNorm p c := by
   obtain ⟨A, hA⟩ := exists_sup1_le_norm d
-  have hC : (Fintype.card S : ℝ≥0∞) * ((A * N + 1) * Loc.amalgamNorm Φ) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
-      (ENNReal.mul_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.coe_ne_top
-        (ENNReal.natCast_ne_top _), ENNReal.one_ne_top⟩) hΦ.ne)
   refine ⟨((Fintype.card S : ℝ≥0∞) * ((A * N + 1) * Loc.amalgamNorm Φ)).toNNReal,
     fun {J y F} hF p hp c hc ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal hC]
-  exact hF.modNorm_synthesis_le_aux hφ (hA Φ) hp (Loc.lpE_lt_top_of_le hp le_top hc)
+  rw [ENNReal.coe_toNNReal (schurConst_ne_top hΦ S A N)]
+  exact hF.modNorm_synthesis_le_schur hφ (hA Φ) hp (Loc.lpE_lt_top_of_le hp le_top hc)
 
 /-- The synthesis operator is the adjoint of the analysis operator:
 `⟨∑ c_j F_j, h⟩ = ∑ c_j ⟨F_j, h⟩` for `h ∈ M¹`. -/
 theorem IsLocalizedFamily.hasSum_modPairing (hφ : φ ≠ 0) (hF : IsLocalizedFamily φ Φ N y F)
     {c : J → ℂ} (hc : lpNorm ∞ c < ∞) {h : Rd d → ℂ} (hh : IsFeichtinger h) :
     HasSum (fun j ↦ c j * ∫ t, F j t * conj (h t)) (modPairing φ (synthesis F c) h) := by
-  have hc2 := integral_norm_sq_pos hφ
+  have hc2 := integral_norm_sq_pos_of_ne_zero hφ
   have hc20 : ((∫ t, ‖φ t‖ ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hc2.ne'
   have hVh : Integrable (stft φ h) := (isFeichtinger_iff hφ hh.1).1 hh
   set G : J → Phase d → ℂ := fun j z ↦ c j * stft φ (F j) z * conj (stft φ h z)
@@ -403,9 +421,7 @@ theorem IsLocalizedFamily.hasSum_modPairing (hφ : φ ≠ 0) (hF : IsLocalizedFa
     rw [integral_const_mul, integral_stft_window (hF.memLp j) hh.1]
   obtain ⟨B, hB, hBle⟩ := hF.exists_tsum_lintegral_le
   set M : ℝ≥0∞ := lpNorm ∞ c
-  have hcM (j : J) : ‖c j‖ₑ ≤ M := by
-    simp only [M, lpNorm, ite_true]
-    exact le_iSup (fun j ↦ ‖c j‖ₑ) j
+  have hcM (j : J) : ‖c j‖ₑ ≤ M := eNorm_le_lpNorm_top c j
   have hfin : ∑' j, ∫⁻ z, ‖G j z‖ₑ ≠ ∞ := by
     set D : Phase d → ℝ≥0∞ := fun z ↦ ‖hVh.1.mk (stft φ h) z‖ₑ
     have hD : Measurable D := hVh.1.stronglyMeasurable_mk.eNorm
@@ -485,18 +501,11 @@ private lemma IsLocalizedFamily.exists_eLpNorm_finsetSum_le (hφ : φ ≠ 0)
     (hF : IsLocalizedFamily φ Φ N y F) {c : J → ℂ} (hcinf : lpNorm ∞ c < ∞) :
     ∃ K' : ℝ≥0∞, K' ≠ ∞ ∧ ∀ s : Finset J, eLpNorm (fun t ↦ ∑ j ∈ s, c j * F j t) 2 ≤
       K' * (∑ j ∈ s, ‖c j‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
-  have hφ2 : eLpNorm φ 2 ≠ 0 := fun h ↦
-    hφ (by
-      have h0 := (eLpNorm_eq_zero_iff two_ne_zero).1 h
-      exact DFunLike.coe_injective
-        ((Continuous.ae_eq_iff_eq volume φ.continuous continuous_zero).1 h0))
+  have hφ2 := eLpNorm_two_schwartz_ne_zero hφ
   have hφtop : eLpNorm φ 2 ≠ ∞ := (φ.memLp 2 two_ne_zero volume).eLpNorm_ne_top
   obtain ⟨A, hA⟩ := exists_sup1_le_norm d
   set K : ℝ≥0∞ := Fintype.card S * ((A * N + 1) * Loc.amalgamNorm Φ) with hKdef
-  have hK : K ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
-      (ENNReal.mul_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.coe_ne_top
-        (ENNReal.natCast_ne_top _), ENNReal.one_ne_top⟩) hF.norm_lt_top.ne)
+  have hK : K ≠ ∞ := schurConst_ne_top hF.norm_lt_top S A N
   set K' : ℝ≥0∞ := (eLpNorm φ 2)⁻¹ * K
   have hK' : K' ≠ ∞ := ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hφ2) hK
   refine ⟨K', hK', fun s ↦ ?_⟩
@@ -514,7 +523,7 @@ private lemma IsLocalizedFamily.exists_eLpNorm_finsetSum_le (hφ : φ ≠ 0)
       rw [tsum_eq_sum (s := s) fun j hj ↦ by simp [h0 j hj]]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       simp only [cs, ite_eq_left hj]
-    simp [lpNorm, this]
+    rw [lpNorm_two, this]
   have hcsinf : lpNorm ∞ cs < ∞ := by
     refine lt_of_le_of_lt ?_ hcinf
     simp only [lpNorm, ite_true]
@@ -522,7 +531,7 @@ private lemma IsLocalizedFamily.exists_eLpNorm_finsetSum_le (hφ : φ ≠ 0)
     rw [hcs]
     dsimp only
     split_ifs <;> simp
-  have h := hF.modNorm_synthesis_le_aux hφ (hA Φ) one_le_two hcsinf
+  have h := hF.modNorm_synthesis_le_schur hφ (hA Φ) one_le_two hcsinf
   rw [hrep.modNorm_two hm, hcs2, ← hKdef] at h
   simp only [K', mul_assoc]
   rwa [← ENNReal.mul_le_iff_le_inv hφ2 hφtop]
@@ -536,11 +545,8 @@ theorem IsLocalizedFamily.exists_synthesis_eq_lp (hφ : φ ≠ 0) (hF : IsLocali
   have hcinf : lpNorm ∞ c < ∞ := Loc.lpE_lt_top_of_le one_le_two le_top hc
   have hsyn := hF.isSynthesis hφ hcinf
   have hsq : ∑' j, ‖c j‖ₑ ^ 2 ≠ ∞ := by
-    have h : lpNorm 2 c = (∑' j, ‖c j‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
-      simp [lpNorm]
-    intro htop
-    rw [h, htop] at hc
-    simp at hc
+    rw [← lpNorm_two_sq]
+    exact ENNReal.pow_ne_top hc.ne
   obtain ⟨K', hK', hfinite⟩ := hF.exists_eLpNorm_finsetSum_le hφ hcinf
   set u : J → Lp ℂ 2 (volume : Measure (Rd d)) := fun j ↦ c j • (hF.memLp j).toLp (F j)
   have hu (s : Finset J) : ⇑(∑ j ∈ s, u j) =ᵐ[volume] fun t ↦ ∑ j ∈ s, c j * F j t := by
@@ -605,6 +611,7 @@ end Localized
 
 /-! ## Gabor systems -/
 
+/-- For `g ∈ M¹` the transform `V_φ g` belongs to the amalgam space. -/
 private lemma amalgamNorm_stft_lt_top (φ : 𝓢(Rd d, ℂ)) {g : Rd d → ℂ} (hg : IsFeichtinger g) :
     Loc.amalgamNorm (fun z ↦ ‖stft φ g z‖ₑ) < ∞ := by
   have hA := (lemma2_1a (isFeichtinger_schwartz φ) hg).2
@@ -626,11 +633,8 @@ private lemma amalgamNorm_stft_lt_top (φ : 𝓢(Rd d, ℂ)) {g : Rd d → ℂ} 
 private lemma exists_amalgamNorm_stft_le (hφ : φ ≠ 0) :
     ∃ D : ℝ≥0∞, D ≠ ∞ ∧ ∀ g : Rd d → ℂ, IsFeichtinger g →
       Loc.amalgamNorm (fun z ↦ ‖stft φ g z‖ₑ) ≤ D * eLpNorm (stft φ g) 1 := by
-  have hc2 := integral_norm_sq_pos hφ
-  set κ : ℝ≥0∞ := ‖∫ t, φ t * conj (φ t)‖ₑ with hκ
-  have hκ0 : κ ≠ 0 := by
-    rw [hκ, integral_self_mul_conj, eNorm_ne_zero]
-    exact Complex.ofReal_ne_zero.2 hc2.ne'
+  set κ : ℝ≥0∞ := ‖∫ t, φ t * conj (φ t)‖ₑ
+  have hκ0 : κ ≠ 0 := eNorm_ne_zero.2 (integral_mul_conj_self_ne_zero hφ)
   have hG := amalgamNorm_stft_lt_top φ (isFeichtinger_schwartz φ)
   refine ⟨κ⁻¹ * Loc.amalgamNorm (fun z ↦ ‖stft φ φ z‖ₑ),
     ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hκ0) hG.ne, fun g hg ↦ ?_⟩
@@ -651,19 +655,33 @@ private lemma exists_amalgamNorm_stft_le (hφ : φ ≠ 0) :
     ENNReal.le_div_iff_mul_le (Or.inl hκ0) (Or.inl eNorm_ne_top)]
   exact h1
 
-private lemma IsRelativelySeparated.exists_isRelSep {Λ : Set (Phase d)}
+/-- A relatively separated set, seen as a family of points, is relatively separated with the
+constant `rel Λ`. -/
+theorem IsRelativelySeparated.exists_isRelSep {Λ : Set (Phase d)}
     (hΛ : IsRelativelySeparated Λ) : ∃ N : ℕ, (N : ℕ∞) = rel Λ ∧
       Loc.IsRelSep N ((↑) : Λ → Phase d) := by
   obtain ⟨N, hN⟩ := ENat.ne_top_iff_exists.1 hΛ.ne
   exact ⟨N, hN, Loc.isRelSep_coe fun x ↦
     (le_iSup (fun x ↦ (Λ ∩ ball x 1).encard) x).trans_eq hN.symm⟩
 
-private lemma one_le_of_isRelSep {Λ : Set (Phase d)} {N : ℕ}
-    (h : Loc.IsRelSep N ((↑) : Λ → Phase d)) (a : Λ) : 1 ≤ N := by
+/-- A Gabor system with a window in `M¹` is a localized family with envelope `|V_φ g|`. -/
+private lemma isLocalizedFamily_gabor (φ : 𝓢(Rd d, ℂ)) {g : Rd d → ℂ} (hg : IsFeichtinger g)
+    {J : Type} {y : J → Phase d} {N : ℕ} (hy : Loc.IsRelSep N y) :
+    IsLocalizedFamily φ (fun z ↦ ‖stft φ g z‖ₑ) N (fun _ : Unit ↦ y) fun j ↦ tfShift (y j) g :=
+  ⟨fun _ ↦ memLp_tfShift hg.1 _, fun _ ↦ hy, amalgamNorm_stft_lt_top φ hg,
+    fun j z ↦ by simp [enorm_stft_tfShift]⟩
+
+/-- In a nonempty set the constant `N` of relative separation is at least `1`, so it absorbs the
+additive constant of the bounds: `A N + 1 ≤ (A + 1) N`. -/
+private lemma mul_add_one_le_of_isRelSep {Λ : Set (Phase d)} {N : ℕ}
+    (h : Loc.IsRelSep N ((↑) : Λ → Phase d)) (a : Λ) (A : ℝ≥0) :
+    (A : ℝ≥0∞) * N + 1 ≤ (A + 1) * N := by
   have h1 : (((↑) : Λ → Phase d) ⁻¹' ball (a : Phase d) 1).Nonempty :=
     ⟨a, mem_ball_self one_pos⟩
   have h2 := (one_le_encard_iff_nonempty.2 h1).trans (h a)
-  exact_mod_cast h2
+  have hN : (1 : ℝ≥0∞) ≤ N := by exact_mod_cast h2
+  rw [add_mul, one_mul]
+  exact add_le_add le_rfl hN
 
 /-- **Remark 3.1.** A Gabor system with a window in `M¹` and a relatively separated family of
 points, possibly with repetitions, is a localized family, with an envelope that depends only on the
@@ -672,10 +690,8 @@ theorem exists_isLocalizedFamily_gabor (φ : 𝓢(Rd d, ℂ)) {g : Rd d → ℂ}
     ∃ Φ : Phase d → ℝ≥0∞, Loc.amalgamNorm Φ < ∞ ∧ ∀ {J : Type} (y : J → Phase d) (N : ℕ),
       Loc.IsRelSep N y →
         IsLocalizedFamily φ Φ N (fun _ : Unit ↦ y) fun j ↦ tfShift (y j) g := by
-  have hW := amalgamNorm_stft_lt_top φ hg
-  refine ⟨fun z ↦ ‖stft φ g z‖ₑ, hW, fun {J} y N hy ↦
-    ⟨fun j ↦ memLp_tfShift hg.1 _, fun _ ↦ hy, hW, fun j z ↦ ?_⟩⟩
-  simp [← ofReal_norm, norm_stft_tfShift]
+  exact ⟨fun z ↦ ‖stft φ g z‖ₑ, amalgamNorm_stft_lt_top φ hg,
+    fun _ _ hy ↦ isLocalizedFamily_gabor φ hg hy⟩
 
 /-- The bound of the analysis operator, uniform in `p`, with the norm of the window in `M¹`. -/
 theorem exists_lpNorm_analysisOp_le (hφ : φ ≠ 0) :
@@ -689,23 +705,17 @@ theorem exists_lpNorm_analysisOp_le (hφ : φ ≠ 0) :
     (ENNReal.add_ne_top.2 ⟨ENNReal.coe_ne_top, ENNReal.one_ne_top⟩)) hD
   refine ⟨(κ * (A + 1) * D).toNNReal, fun g p Λ f hg hp hΛ ↦ ?_⟩
   obtain ⟨N, hN, hrel⟩ := hΛ.exists_isRelSep
-  have hF : IsLocalizedFamily φ (fun z ↦ ‖stft φ g z‖ₑ) N (fun _ : Unit ↦ ((↑) : Λ → Phase d))
-      fun a ↦ tfShift (a : Phase d) g :=
-    ⟨fun a ↦ memLp_tfShift hg.1 _, fun _ ↦ hrel, amalgamNorm_stft_lt_top φ hg,
-      fun a z ↦ by simp [← ofReal_norm, norm_stft_tfShift]⟩
+  have hF := isLocalizedFamily_gabor φ hg hrel
   rcases isEmpty_or_nonempty Λ with hE | ⟨⟨a⟩⟩
   · have h0 : lpNorm p (analysisOp φ g Λ f) = 0 := by
       rw [Loc.lpNorm_eq_lpE, show (fun i ↦ ‖analysisOp φ g Λ f i‖ₑ) = fun _ ↦ (0 : ℝ≥0∞) from
         funext fun a ↦ hE.elim a, lpE_zero hp]
     rw [h0]
     exact zero_le
-  have hN1 : (1 : ℝ≥0∞) ≤ N := by exact_mod_cast one_le_of_isRelSep hrel a
   refine (hF.lpNorm_modPairing_le (hA _) hp f).trans ?_
   rw [ENNReal.coe_toNNReal hC, ← hN, ENat.toENNReal_coe, Fintype.card_unit, Nat.cast_one, one_mul]
   refine mul_le_mul' ?_ le_rfl
-  have h1 : (A : ℝ≥0∞) * N + 1 ≤ (A + 1) * N := by
-    rw [add_mul, one_mul]
-    exact add_le_add le_rfl hN1
+  have h1 := mul_add_one_le_of_isRelSep hrel a A
   refine le_trans (mul_le_mul' le_rfl (mul_le_mul' h1 (hDle g hg))) (le_of_eq ?_)
   ring
 
@@ -720,27 +730,22 @@ theorem exists_modNorm_synthesisOp_le (hφ : φ ≠ 0) :
     (ENNReal.add_ne_top.2 ⟨ENNReal.coe_ne_top, ENNReal.one_ne_top⟩) hD
   refine ⟨((A + 1) * D).toNNReal, fun g p Λ c hg hp hΛ hc ↦ ?_⟩
   obtain ⟨N, hN, hrel⟩ := hΛ.exists_isRelSep
-  have hF : IsLocalizedFamily φ (fun z ↦ ‖stft φ g z‖ₑ) N (fun _ : Unit ↦ ((↑) : Λ → Phase d))
-      fun a ↦ tfShift (a : Phase d) g :=
-    ⟨fun a ↦ memLp_tfShift hg.1 _, fun _ ↦ hrel, amalgamNorm_stft_lt_top φ hg,
-      fun a z ↦ by simp [← ofReal_norm, norm_stft_tfShift]⟩
+  have hF := isLocalizedFamily_gabor φ hg hrel
   have hcinf : lpNorm ∞ c < ∞ := Loc.lpE_lt_top_of_le hp le_top hc
-  refine (hF.modNorm_synthesis_le_aux hφ (hA _) hp hcinf).trans ?_
+  refine (hF.modNorm_synthesis_le_schur hφ (hA _) hp hcinf).trans ?_
   rcases isEmpty_or_nonempty Λ with hE | ⟨⟨a⟩⟩
   · have h0 : lpNorm p c = 0 := by
       rw [Loc.lpNorm_eq_lpE, show (fun i ↦ ‖c i‖ₑ) = fun _ ↦ (0 : ℝ≥0∞) from
         funext fun a ↦ hE.elim a, lpE_zero hp]
     simp [h0]
-  have hN1 : (1 : ℝ≥0∞) ≤ N := by exact_mod_cast one_le_of_isRelSep hrel a
   rw [ENNReal.coe_toNNReal hC, ← hN, ENat.toENNReal_coe, Fintype.card_unit, Nat.cast_one, one_mul]
   refine mul_le_mul' ?_ le_rfl
-  have h1 : (A : ℝ≥0∞) * N + 1 ≤ (A + 1) * N := by
-    rw [add_mul, one_mul]
-    exact add_le_add le_rfl hN1
+  have h1 := mul_add_one_le_of_isRelSep hrel a A
   refine le_trans (mul_le_mul' h1 (hDle g hg)) (le_of_eq ?_)
   ring
 
-/-- The transform of a synthesis: `V_g (∑ c_λ π(λ) g)(z) = ∑ c_λ V_g g`-shifts. -/
+/-- The transform of a synthesis can be computed term by term:
+`V_h (∑ c_λ π(λ) g)(z) = ∑ c_λ V_h (π(λ) g)(z)`. -/
 theorem hasSum_modStft_synthesisOp (hφ : φ ≠ 0) {g h : Rd d → ℂ} (hg : IsFeichtinger g)
     (hh : IsFeichtinger h) {Λ : Set (Phase d)} (hΛ : IsRelativelySeparated Λ) {c : Λ → ℂ}
     (hc : lpNorm ∞ c < ∞) (z : Phase d) :
@@ -756,7 +761,8 @@ def twist (z : Phase d) {Λ : Set (Phase d)} (c : Λ → ℂ) : ((fun a ↦ a + 
   Complex.exp (-(2 * Real.pi * Complex.I * (⟪((b : Phase d) - z).freq, z.pos⟫ : ℝ))) *
     c ⟨b - z, by obtain ⟨-, a, ha, rfl⟩ := b; simpa using ha⟩
 
-private lemma lpNorm_twist_aux (p : ℝ≥0∞) (z : Phase d) {Λ : Set (Phase d)} (c : Λ → ℂ) :
+/-- The twisted shift preserves the norms of `ℓ^p`. -/
+theorem lpNorm_twist (p : ℝ≥0∞) (z : Phase d) {Λ : Set (Phase d)} (c : Λ → ℂ) :
     lpNorm p (twist z c) = lpNorm p c := by
   set e := Equiv.Set.image (fun a ↦ a + z) Λ (add_left_injective z)
   have h (a : Λ) : ‖twist z c (e a)‖ₑ = ‖c a‖ₑ := by
@@ -784,7 +790,7 @@ theorem distShift_synthesisOp {g : Rd d → ℂ} (hg : IsFeichtinger g)
     rw [rel_image_add_right]
     exact hΛ
   obtain ⟨N', -, hrel'⟩ := hΛ'.exists_isRelSep
-  have hc' : lpNorm ∞ (twist z c) < ∞ := by rwa [lpNorm_twist_aux]
+  have hc' : lpNorm ∞ (twist z c) < ∞ := by rwa [lpNorm_twist]
   refine eq_of_distStft_eq hφ fun w ↦ ?_
   have h1 : distStft φ (distShift z (synthesisOp g Λ c)) w =
       Complex.exp (-(2 * Real.pi * Complex.I * (⟪(w - z).freq, z.pos⟫ : ℝ))) *
@@ -815,10 +821,6 @@ theorem distShift_synthesisOp {g : Rd d → ℂ} (hg : IsFeichtinger g)
   rw [htw, hb, hsh, stft_smul_right, stft_tfShift (⇑φ) (tfShift (a : Phase d) g) z w]
   linear_combination (-(Complex.exp (-(2 * Real.pi * Complex.I * (⟪(w - z).freq, z.pos⟫ : ℝ))) *
     c a * stft φ (tfShift (a : Phase d) g) (w - z))) * hone
-
-theorem lpNorm_twist (p : ℝ≥0∞) (z : Phase d) {Λ : Set (Phase d)} (c : Λ → ℂ) :
-    lpNorm p (twist z c) = lpNorm p c := by
-  exact lpNorm_twist_aux p z c
 
 /-- **The covariance property (12)** of the analysis operator, corrected:
 `C_{g,Λ} π(-z) = κ(-z) C_{g,Λ+z}`. -/
