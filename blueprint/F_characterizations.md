@@ -23,3 +23,5 @@
 * **(vi) ⇒ (iii)**: Lemma 5.6 with `Λ_n = Λ`, after normalization of a sequence that contradicts (iii) (`IsLocalizedFamily.synthesis_smul`).
 
 ## Implementation notes
+
+See "Implementation notes" in the docstrings of the modules.

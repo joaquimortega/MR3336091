@@ -41,3 +41,5 @@ Fix a Wilson basis `(w_γ)`, with envelope `Φ_W`, and `C_W` its norm equivalenc
 * Theorem 3.2: with `g = φ` in `exists_envelope` the family is localized; replace `A` by `min(A,1)`. Corollary 3.3: special case.
 
 ## Implementation notes
+
+See "Implementation notes" in the docstrings of the modules.

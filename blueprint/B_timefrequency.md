@@ -60,3 +60,5 @@ Coordinates of the phase space; `toProd` is measure preserving (`EuclideanSpace.
 * **`(M⁰)* = M¹`**: define `f` in the same way from the values on `𝓢`. For `G ∈ C_c^∞(ℝ^{2d})`, `h_G = ∫ G π(z)φ ∈ 𝓢`, `|∫ V_φ f conj G| = |l(h_G)| ≤ C‖V_φφ‖₁‖G‖_∞`, so `V_φ f ∈ L¹`. Equality on `M⁰` by density (`memModZero_iff`).
 
 ## Implementation notes
+
+See "Implementation notes" in the docstrings of the modules.

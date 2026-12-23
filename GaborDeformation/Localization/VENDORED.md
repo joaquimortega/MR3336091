@@ -9,3 +9,5 @@ The files of this folder are copied from the repository `joaquimortega/MR4019089
 | `Tools` | `Abstract/Sjostrand/Tools` |
 | `Series` | `Abstract/Frame/Series` |
 | `Duality` | `Abstract/Frame/Duality` |
+
+Added here: `Loc.lpE_const_mul_le` in `Tools`.

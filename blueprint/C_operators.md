@@ -20,3 +20,5 @@
 * `isGaborRieszSequence_iff_two`: (⇐) finite sequences are in `ℓ²`, upper bound of the synthesis. (⇒) density of finite sequences: `exists_synthesis_eq_lp`.
 
 ## Implementation notes
+
+See "Implementation notes" in the docstrings of the modules.

@@ -25,3 +25,5 @@
 * Norm equivalence: bounds of `Operators` and `synthesis_coeff`.
 
 ## Implementation notes
+
+See "Implementation notes" in the docstrings of the modules.

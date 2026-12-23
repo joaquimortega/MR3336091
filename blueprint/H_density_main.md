@@ -22,3 +22,5 @@ The density theorem is quoted in the paper ([31], [5]); it is proved here for al
 * **Example 7.4.** `q = 1+1/(n+1)`. The image does not meet the annuli `q^{2l+1} ≤ |z| < q^{2l+2}`: points of them go to `[q^{2l+2},q^{2l+3})`, the others do not move. The width `q^{2l+1}(q-1) → ∞`, so (`d ≥ 1`) there are balls of any radius without points. `isRelativelyDense_iff_lowerDensity`, Lemma 2.2 (a).
 
 ## Implementation notes
+
+See "Implementation notes" in the docstrings of the modules.
