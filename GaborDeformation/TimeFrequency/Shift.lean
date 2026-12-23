@@ -119,7 +119,7 @@ theorem integral_mul_conj_self {α : Type*} [MeasurableSpace α] {μ : Measure �
 /-- For a measure that charges every nonempty open set, a continuous function is bounded at every
 point by its norm in `L^∞`. -/
 theorem enorm_le_eLpNorm_top_of_continuous {α E : Type*} [TopologicalSpace α] [MeasurableSpace α]
-    [OpensMeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α} [μ.IsOpenPosMeasure]
+    [NormedAddCommGroup E] {μ : Measure α} [μ.IsOpenPosMeasure]
     {G : α → E} (hG : Continuous G) (hm : AEStronglyMeasurable G μ) (z : α) :
     ‖G z‖ₑ ≤ eLpNorm G ∞ μ := by
   have h : ∀ᵐ x ∂μ, ‖G x‖ₑ ≤ eLpNorm G ∞ μ := by

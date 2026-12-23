@@ -75,17 +75,6 @@ private lemma lpE_zero {ι : Type*} {p : ℝ≥0∞} (hp : 1 ≤ p) :
   · have hq : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' h
     simp [hq]
 
-/-- A constant factor goes out of the `ℓ^p` norm. -/
-private lemma lpE_const_mul_le {ι : Type*} {p : ℝ≥0∞} (hp : 1 ≤ p) (a : ℝ≥0∞)
-    (g : ι → ℝ≥0∞) : Loc.lpE p (fun i ↦ a * g i) ≤ a * Loc.lpE p g := by
-  unfold Loc.lpE
-  split_ifs with h
-  · rw [ENNReal.mul_iSup]
-  · have hq : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' h
-    simp only [ENNReal.mul_rpow_of_nonneg _ _ hq.le]
-    rw [ENNReal.tsum_mul_left, ENNReal.mul_rpow_of_nonneg _ _ (by positivity : 0 ≤ 1 / p.toReal),
-      ← ENNReal.rpow_mul, mul_one_div_cancel hq.ne', ENNReal.rpow_one]
-
 /-- The triangle inequality in `ℓ^p` for a finite sum. -/
 private lemma lpE_sum_le {ι κ : Type*} [Countable ι] {p : ℝ≥0∞} (hp : 1 ≤ p) (s : Finset κ)
     (g : κ → ι → ℝ≥0∞) : Loc.lpE p (fun i ↦ ∑ k ∈ s, g k i) ≤ ∑ k ∈ s, Loc.lpE p (g k) := by
@@ -222,7 +211,7 @@ private lemma IsLocalizedFamily.lpNorm_modPairing_le {A : ℝ≥0}
   · refine (Loc.lpE_mono (g' := fun _ ↦ 0) fun j ↦ (hle j).trans (by simp)).trans ?_
     simp [lpE_zero hp]
   refine (Loc.lpE_mono hle).trans ?_
-  refine (lpE_const_mul_le hp κ _).trans ?_
+  refine (Loc.lpE_const_mul_le hp κ _).trans ?_
   rw [mul_assoc]
   refine mul_le_mul' le_rfl ((lpE_sum_le hp _ _).trans ?_)
   have hs (s : S) : Loc.lpE p (fun j ↦ ∫⁻ z, Loc.sup1 Φ (z - y s j) * D z) ≤
@@ -611,31 +600,13 @@ end Localized
 
 /-! ## Gabor systems -/
 
-/-- For `g ∈ M¹` the transform `V_φ g` belongs to the amalgam space. -/
-private lemma amalgamNorm_stft_lt_top (φ : 𝓢(Rd d, ℂ)) {g : Rd d → ℂ} (hg : IsFeichtinger g) :
-    Loc.amalgamNorm (fun z ↦ ‖stft φ g z‖ₑ) < ∞ := by
-  have hA := (lemma2_1a (isFeichtinger_schwartz φ) hg).2
-  have hcont := continuous_stft (φ.memLp 2 two_ne_zero volume) hg.1
-  refine (lintegral_mono fun x ↦ iSup₂_le fun w hw ↦ ?_).trans_lt hA
-  by_contra h
-  set a := eLpNorm (stft φ g) ∞ (volume.restrict (ball x 1))
-  have hopen : IsOpen (ball x 1 ∩ {v | a < ‖stft φ g v‖ₑ}) :=
-    isOpen_ball.inter (isOpen_lt continuous_const hcont.eNorm)
-  have hpos := hopen.measure_pos volume ⟨w, hw, not_le.1 h⟩
-  have h0 : volume.restrict (ball x 1) {v | a < ‖stft φ g v‖ₑ} = 0 := by
-    have := ae_le_eLpNormEssSup (f := stft φ g) (μ := volume.restrict (ball x 1))
-    rw [← eLpNorm_exponent_top hcont.aestronglyMeasurable] at this
-    simpa only [ae_iff, not_le] using this
-  rw [Measure.restrict_apply' measurableSet_ball, inter_comm] at h0
-  exact hpos.ne' h0
-
 /-- The amalgam norm of `V_φ g` is bounded by the norm of `g` in `M¹`. -/
 private lemma exists_amalgamNorm_stft_le (hφ : φ ≠ 0) :
     ∃ D : ℝ≥0∞, D ≠ ∞ ∧ ∀ g : Rd d → ℂ, IsFeichtinger g →
       Loc.amalgamNorm (fun z ↦ ‖stft φ g z‖ₑ) ≤ D * eLpNorm (stft φ g) 1 := by
   set κ : ℝ≥0∞ := ‖∫ t, φ t * conj (φ t)‖ₑ
   have hκ0 : κ ≠ 0 := eNorm_ne_zero.2 (integral_mul_conj_self_ne_zero hφ)
-  have hG := amalgamNorm_stft_lt_top φ (isFeichtinger_schwartz φ)
+  have hG := amalgamNorm_stft_lt_top (isFeichtinger_schwartz φ) (isFeichtinger_schwartz φ)
   refine ⟨κ⁻¹ * Loc.amalgamNorm (fun z ↦ ‖stft φ φ z‖ₑ),
     ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hκ0) hG.ne, fun g hg ↦ ?_⟩
   have hcont := continuous_stft (φ.memLp 2 two_ne_zero volume) hg.1
@@ -668,7 +639,7 @@ theorem IsRelativelySeparated.exists_isRelSep {Λ : Set (Phase d)}
 private lemma isLocalizedFamily_gabor (φ : 𝓢(Rd d, ℂ)) {g : Rd d → ℂ} (hg : IsFeichtinger g)
     {J : Type} {y : J → Phase d} {N : ℕ} (hy : Loc.IsRelSep N y) :
     IsLocalizedFamily φ (fun z ↦ ‖stft φ g z‖ₑ) N (fun _ : Unit ↦ y) fun j ↦ tfShift (y j) g :=
-  ⟨fun _ ↦ memLp_tfShift hg.1 _, fun _ ↦ hy, amalgamNorm_stft_lt_top φ hg,
+  ⟨fun _ ↦ memLp_tfShift hg.1 _, fun _ ↦ hy, amalgamNorm_stft_lt_top (isFeichtinger_schwartz φ) hg,
     fun j z ↦ by simp [enorm_stft_tfShift]⟩
 
 /-- In a nonempty set the constant `N` of relative separation is at least `1`, so it absorbs the
@@ -690,7 +661,7 @@ theorem exists_isLocalizedFamily_gabor (φ : 𝓢(Rd d, ℂ)) {g : Rd d → ℂ}
     ∃ Φ : Phase d → ℝ≥0∞, Loc.amalgamNorm Φ < ∞ ∧ ∀ {J : Type} (y : J → Phase d) (N : ℕ),
       Loc.IsRelSep N y →
         IsLocalizedFamily φ Φ N (fun _ : Unit ↦ y) fun j ↦ tfShift (y j) g := by
-  exact ⟨fun z ↦ ‖stft φ g z‖ₑ, amalgamNorm_stft_lt_top φ hg,
+  exact ⟨fun z ↦ ‖stft φ g z‖ₑ, amalgamNorm_stft_lt_top (isFeichtinger_schwartz φ) hg,
     fun _ _ hy ↦ isLocalizedFamily_gabor φ hg hy⟩
 
 /-- The bound of the analysis operator, uniform in `p`, with the norm of the window in `M¹`. -/

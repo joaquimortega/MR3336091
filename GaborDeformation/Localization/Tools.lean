@@ -94,6 +94,16 @@ theorem measurable_lpE [Countable ι] {β : Type*} [MeasurableSpace β] (p : ℝ
   · exact Measurable.iSup hF
   · exact (Measurable.tsum fun i ↦ (hF i).pow_const _).pow_const _
 
+/-- A constant factor goes out of the `ℓ^p` norm. -/
+theorem lpE_const_mul_le (hp : 1 ≤ p) (a : ℝ≥0∞) (g : ι → ℝ≥0∞) :
+    lpE p (fun j ↦ a * g j) ≤ a * lpE p g := by
+  by_cases h : p = ∞
+  · simp only [lpE, ite_eq_left h, ENNReal.mul_iSup, le_refl]
+  have hr : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' h
+  simp only [lpE, ite_eq_right h, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ENNReal.tsum_mul_left]
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+    mul_one_div_cancel hr.ne', ENNReal.rpow_one]
+
 end Lp
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

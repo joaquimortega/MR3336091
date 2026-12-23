@@ -324,7 +324,7 @@ structure HasWeakDeriv {n : ℕ} (T : Rd n → Rd n) (D : Rd n → Rd n →L[ℝ
     HasCompactSupport ψ → ∀ v : Rd n, ∫ x, fderiv ℝ ψ x v • T x = -∫ x, ψ x • D x v
 
 /-- The action `σ x = (σ_1 x_1, …, σ_n x_n)` of the group `G = {-1, 1}^n` on `ℝ^n`. -/
-def reflect {ι : Type*} [Fintype ι] (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
+def reflect {ι : Type*} (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
   WithLp.toLp 2 fun i ↦ ((σ i : ℤ) : ℝ) * x i
 
 end GaborDeformation

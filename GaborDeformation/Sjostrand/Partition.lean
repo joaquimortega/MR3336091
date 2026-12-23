@@ -188,6 +188,7 @@ theorem one_le_mul_tsum_sq {ε : ℝ} (hε : 0 ≤ ε) (x : EuclideanSpace ℝ �
 
 /-! ## Reflections -/
 
+omit [Fintype ι] in
 /-- The coordinates of a reflected point. -/
 theorem reflect_apply (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) (l : ι) :
     reflect σ x l = ((σ l : ℤ) : ℝ) * x l := rfl
@@ -196,6 +197,7 @@ theorem reflect_apply (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) (l : ι) :
 theorem abs_sign (u : ℤˣ) : |((u : ℤ) : ℝ)| = 1 :=
   abs_unit_intCast u
 
+omit [Fintype ι] in
 /-- Reflections are involutions. -/
 theorem reflect_reflect (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) : reflect σ (reflect σ x) = x := by
   ext l
@@ -297,16 +299,6 @@ theorem exists_encard_support_le (N : ℕ) {ε : ℝ} (hε : 0 < ε) :
 /-! ## The `ℓ^p` norms -/
 
 variable {J K : Type*}
-
-/-- A constant factor goes out of the `ℓ^p` norm. -/
-theorem lpE_const_mul_le {p : ℝ≥0∞} (hp : 1 ≤ p) (a : ℝ≥0∞) (g : J → ℝ≥0∞) :
-    lpE p (fun j ↦ a * g j) ≤ a * lpE p g := by
-  by_cases h : p = ∞
-  · simp only [lpE, ite_eq_left h, ENNReal.mul_iSup, le_refl]
-  have hr : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' h
-  simp only [lpE, ite_eq_right h, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ENNReal.tsum_mul_left]
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-    mul_one_div_cancel hr.ne', ENNReal.rpow_one]
 
 /-- For sequences with a bounded number of nonzero terms all the `ℓ^p` norms are equivalent. -/
 theorem lpE_le_card_mul {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq : 1 ≤ q) {M : ℕ} {s : Set J}

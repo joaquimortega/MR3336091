@@ -1053,7 +1053,8 @@ theorem lemma4_5b {Λ : ℕ → Set E} (h : limsup (fun n ↦ rel (Λ n)) atTop 
   refine ⟨k, Γ, hk, isRelativelySeparated_of_rel_le (N := N) (rel_le_of_weakConv hw' ?_), hw'⟩
   exact hk.tendsto_atTop.eventually hN
 
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
+  [(volume : Measure E).IsAddHaarMeasure] in
 /-- **Lemma 4.5 (c).** In the paper the limit is relatively separated and in particular closed. -/
 theorem lemma4_5c {Λ : ℕ → Set E} (h : limsup (fun n ↦ rel (Λ n)) atTop < ⊤) {Γ : Set E}
     (hΓ : WeakConv Λ Γ) : IsRelativelySeparated Γ ∧ IsClosed Γ := by

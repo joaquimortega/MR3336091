@@ -218,7 +218,7 @@ private theorem amalgamNorm_lt_top_of_mul_le {u F G : Phase d → ℝ≥0∞} (h
   exact ENNReal.lt_top_of_mul_ne_top_right h₁.ne hc
 
 /-- The local suprema of the transform of two functions of `M¹` are integrable. -/
-private theorem amalgamNorm_stft_lt_top {g f : Rd d → ℂ} (hg : IsFeichtinger g)
+theorem amalgamNorm_stft_lt_top {g f : Rd d → ℂ} (hg : IsFeichtinger g)
     (hf : IsFeichtinger f) : Loc.amalgamNorm (fun z ↦ ‖stft g f z‖ₑ) < ∞ := by
   obtain ⟨φ, hφ, -⟩ := exists_schwartz_eLpNorm_two_eq_one d
   have hφ2 : MemLp φ 2 := φ.memLp 2 two_ne_zero
