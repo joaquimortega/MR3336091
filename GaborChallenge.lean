@@ -615,6 +615,45 @@ end
 end
 
 run_cmd do
+  let source := `GaborDeformation.TimeFrequency.WeakStar
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace
+
+@[expose] public noncomputable section
+
+namespace GaborDeformation
+
+variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)}
+
+/-- **Lemma 2.1 (b).** -/
+theorem lemma2_1b (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg0 : ¬ g =ᵐ[volume] 0)
+    {fs : ℕ → 𝓢'(Rd d, ℂ)} {f : 𝓢'(Rd d, ℂ)} {M : ℝ≥0} (hfs : ∀ n, modNorm φ ∞ (fs n) ≤ M)
+    (hf : MemMod φ ∞ f) :
+    TendstoWeakStar φ fs f ↔ ∀ K : Set (Phase d), IsCompact K →
+      TendstoUniformlyOn (fun n ↦ modStft φ g (fs n)) (modStft φ g f) atTop K := by
+  sorry
+
+/-- **Lemma 2.1 (c).** -/
+theorem lemma2_1c (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg0 : ¬ g =ᵐ[volume] 0)
+    {fs : ℕ → 𝓢'(Rd d, ℂ)} {f : 𝓢'(Rd d, ℂ)} {M : ℝ≥0} (hfs : ∀ n, modNorm φ 1 (fs n) ≤ M)
+    (hf : MemMod φ 1 f) :
+    TendstoWeakStarOne φ fs f ↔ ∀ K : Set (Phase d), IsCompact K →
+      TendstoUniformlyOn (fun n ↦ modStft φ g (fs n)) (modStft φ g f) atTop K := by
+  sorry
+
+end GaborDeformation
+
+end
+
+end
+
+run_cmd do
   let source := `GaborDeformation.Molecules
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -686,45 +725,6 @@ theorem lemma2_2a {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase d)} (h : 
 /-- **Lemma 2.2 (b).** -/
 theorem lemma2_2b {g : Rd d → ℂ} (hg : MemLp g 2) {Λ : Set (Phase d)}
     (h : IsGaborRieszSequence g Λ) : IsSeparated Λ := by
-  sorry
-
-end GaborDeformation
-
-end
-
-end
-
-run_cmd do
-  let source := `GaborDeformation.TimeFrequency.WeakStar
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Filter Topology
-
-open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace
-
-@[expose] public noncomputable section
-
-namespace GaborDeformation
-
-variable {d : ℕ} {φ : 𝓢(Rd d, ℂ)}
-
-/-- **Lemma 2.1 (b).** -/
-theorem lemma2_1b (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg0 : ¬ g =ᵐ[volume] 0)
-    {fs : ℕ → 𝓢'(Rd d, ℂ)} {f : 𝓢'(Rd d, ℂ)} {M : ℝ≥0} (hfs : ∀ n, modNorm φ ∞ (fs n) ≤ M)
-    (hf : MemMod φ ∞ f) :
-    TendstoWeakStar φ fs f ↔ ∀ K : Set (Phase d), IsCompact K →
-      TendstoUniformlyOn (fun n ↦ modStft φ g (fs n)) (modStft φ g f) atTop K := by
-  sorry
-
-/-- **Lemma 2.1 (c).** -/
-theorem lemma2_1c (hφ : φ ≠ 0) {g : Rd d → ℂ} (hg : IsFeichtinger g) (hg0 : ¬ g =ᵐ[volume] 0)
-    {fs : ℕ → 𝓢'(Rd d, ℂ)} {f : 𝓢'(Rd d, ℂ)} {M : ℝ≥0} (hfs : ∀ n, modNorm φ 1 (fs n) ≤ M)
-    (hf : MemMod φ 1 f) :
-    TendstoWeakStarOne φ fs f ↔ ∀ K : Set (Phase d), IsCompact K →
-      TendstoUniformlyOn (fun n ↦ modStft φ g (fs n)) (modStft φ g f) atTop K := by
   sorry
 
 end GaborDeformation
