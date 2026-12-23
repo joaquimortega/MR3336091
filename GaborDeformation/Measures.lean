@@ -7,6 +7,8 @@ module
 
 public import GaborDeformation.Sets
 
+import GaborDeformation.Localization.Series
+
 /-!
 # Amalgam spaces, measures and compactness (Sections 2.3 and 4.2)
 
@@ -71,12 +73,8 @@ omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace 
     [(volume : Measure E).IsAddHaarMeasure] in
 /-- A bound `rel Λ ≤ N` as a bound on the inclusion of `Λ`. -/
 private theorem isRelSep_of_rel_le {Λ : Set E} {N : ℕ} (h : rel Λ ≤ N) :
-    Loc.IsRelSep N ((↑) : Λ → E) := by
-  intro z
-  have : (Λ ∩ ball z 1).encard = (((↑) : Λ → E) ⁻¹' ball z 1).encard := by
-    rw [← Subtype.val_injective.encard_image, Subtype.image_preimage_coe]
-  rw [← this]
-  exact (le_iSup (fun x ↦ (Λ ∩ ball x 1).encard) z).trans h
+    Loc.IsRelSep N ((↑) : Λ → E) :=
+  Loc.isRelSep_coe fun z ↦ (le_iSup (fun x ↦ (Λ ∩ ball x 1).encard) z).trans h
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
     [(volume : Measure E).IsAddHaarMeasure] in
@@ -565,7 +563,8 @@ private theorem finite_inter_ball {Λ : Set E} (h : IsRelativelySeparated Λ) (x
     (isRelativelySeparated_iff.1 h) R
   exact (finite_of_encard_le_coe (hN x)).subset (inter_subset_inter_right _ ball_subset_closedBall)
 
-omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
+    [(volume : Measure E).IsAddHaarMeasure] in
 /-- The bound of the relative separation passes to the weak limit. -/
 private theorem rel_le_of_weakConv {Λ : ℕ → Set E} {Γ : Set E} (h : WeakConv Λ Γ) {N : ℕ}
     (hN : ∀ᶠ n in atTop, rel (Λ n) ≤ N) : rel Γ ≤ N := by
@@ -667,7 +666,8 @@ private theorem exists_cutoff {f : E → ℂ} (hf : IsAmalgamTest f) (N : ℕ) {
   rw [mul_div_assoc', div_le_iff₀ (by positivity)]
   nlinarith
 
-omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
+    [(volume : Measure E).IsAddHaarMeasure] in
 /-- For large `n`, the points of `Λ_n` near a point `b` of the limit, in the ball given by
 `exists_radius`, are arbitrarily close to `b`. -/
 private theorem eventually_dist_lt {Λ : ℕ → Set E} {Γ : Set E} (hΛ : WeakConv Λ Γ) {b : E}
@@ -1053,20 +1053,13 @@ theorem lemma4_5b {Λ : ℕ → Set E} (h : limsup (fun n ↦ rel (Λ n)) atTop 
   refine ⟨k, Γ, hk, isRelativelySeparated_of_rel_le (N := N) (rel_le_of_weakConv hw' ?_), hw'⟩
   exact hk.tendsto_atTop.eventually hN
 
-omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
 /-- **Lemma 4.5 (c).** In the paper the limit is relatively separated and in particular closed. -/
 theorem lemma4_5c {Λ : ℕ → Set E} (h : limsup (fun n ↦ rel (Λ n)) atTop < ⊤) {Γ : Set E}
     (hΓ : WeakConv Λ Γ) : IsRelativelySeparated Γ ∧ IsClosed Γ := by
   obtain ⟨N, hN⟩ := exists_eventually_rel_le h
   have := isRelativelySeparated_of_rel_le (N := N) (rel_le_of_weakConv hΓ hN)
   exact ⟨this, IsRelativelySeparated.isClosed this⟩
-
-/-- The norm of `ℓ^∞`. -/
-private theorem lpNorm_top {ι : Type*} (c : ι → ℂ) : lpNorm ∞ c = ⨆ i, ‖c i‖ₑ := ite_eq_left rfl
-
-/-- The norm of `ℓ^1`. -/
-private theorem lpNorm_one {ι : Type*} (c : ι → ℂ) : lpNorm 1 c = ∑' i, ‖c i‖ₑ := by
-  simp [lpNorm]
 
 /-- **Lemma 4.6.** The measure `μ = ∑_{a ∈ Λ} c_a δ_a` for a relatively separated set `Λ` and a
 bounded sequence `c`: its total variation is `‖c‖₁`, and its norm in `W(M, L^∞)` is comparable with
@@ -1099,7 +1092,7 @@ theorem lemma4_6 {Λ : Set E} (hΛ : IsRelativelySeparated Λ) {c : Λ → ℂ} 
     simp only [smul_apply, Measure.dirac_apply' _ hA, smul_eq_mul]
   have hle : ∀ A, MeasurableSet A → ν A ≤ lpNorm ∞ c * shah Λ A := by
     intro A hA
-    rw [happ A hA, shah, Measure.sum_apply _ hA, ← ENNReal.tsum_mul_left, lpNorm_top]
+    rw [happ A hA, shah, Measure.sum_apply _ hA, ← ENNReal.tsum_mul_left, lpNorm_top_eq_iSup]
     refine tsum_le_tsum fun a ↦ ?_
     rw [Measure.dirac_apply' _ hA]
     exact mul_le_mul' (le_iSup (fun a ↦ ‖c a‖ₑ) a) le_rfl
@@ -1133,9 +1126,9 @@ theorem lemma4_6 {Λ : Set E} (hΛ : IsRelativelySeparated Λ) {c : Λ → ℂ} 
     simp only [hterm] at hs
     exact hs
   · change ν univ = _
-    rw [happ _ MeasurableSet.univ, lpNorm_one]
+    rw [happ _ MeasurableSet.univ, lpNorm_one_eq_tsum]
     simp
-  · rw [lpNorm_top]
+  · rw [lpNorm_top_eq_iSup]
     refine iSup_le fun a ↦ le_trans ?_ (le_iSup (fun x ↦ ν (ball x 1)) (a : E))
     rw [happ _ measurableSet_ball]
     refine le_trans ?_ (le_tsum _ a)
@@ -1199,7 +1192,8 @@ theorem exists_subseq_tendsto_discrete {Λ : ℕ → Set E} {Γ : Set E} (hΛ : 
     by_cases hx : x ∈ Λ n
     swap
     · simp [hd0 n x hx]
-    have h1 := (le_iSup (fun a ↦ ‖c n a‖ₑ) ⟨x, hx⟩).trans ((lpNorm_top (c n)).symm.le.trans (hc n))
+    have h1 := (le_iSup (fun a ↦ ‖c n a‖ₑ) ⟨x, hx⟩).trans ((lpNorm_top_eq_iSup (c n)).symm.le.trans
+      (hc n))
     rw [hdc n ⟨x, hx⟩]
     exact_mod_cast h1
   set m : ℕ → Γ → ℂ := fun n b ↦ ∑' x, (ball (b : E) (r b)).indicator (d n) x
@@ -1215,7 +1209,7 @@ theorem exists_subseq_tendsto_discrete {Λ : ℕ → Set E} {Γ : Set E} (hΛ : 
   have hlimb : ∀ b : Γ, Tendsto (fun n ↦ m (k n) b) atTop (𝓝 (c₀ b)) := fun b ↦
     tendsto_pi_nhds.1 hlim b
   refine ⟨k, c₀, hk, ?_, fun f hf ↦ ?_, fun S hS ↦ ?_⟩
-  · rw [lpNorm_top]
+  · rw [lpNorm_top_eq_iSup]
     refine (iSup_le fun b ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := N * M))
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (hc₀le b)
@@ -1240,7 +1234,7 @@ theorem exists_subseq_tendsto_discrete {Λ : ℕ → Set E} {Γ : Set E} (hΛ : 
         positivity
     · rw [hd₀c ⟨b, hb⟩]
       exact hlimb ⟨b, hb⟩
-  · rw [lpNorm_one]
+  · rw [lpNorm_one_eq_tsum]
     refine CompleteLattice.summable.tsum_le_of_sum_le fun F ↦ ?_
     have hdisj : ((F.map (Function.Embedding.subtype _) : Finset E) : Set E).PairwiseDisjoint
         fun b ↦ ball b (r b) := by
@@ -1259,7 +1253,7 @@ theorem exists_subseq_tendsto_discrete {Λ : ℕ → Set E} {Γ : Set E} (hΛ : 
       intro n
       have h4 := sum_enorm_tsum_indicator_le (d n) _ hdisj
       rw [Finset.sum_map] at h4
-      refine h4.trans (le_trans (le_of_eq ?_) ((lpNorm_one (c n)).symm.le.trans (hS n)))
+      refine h4.trans (le_trans (le_of_eq ?_) ((lpNorm_one_eq_tsum (c n)).symm.le.trans (hS n)))
       simp only [← hdc]
       exact (tsum_subtype_eq_of_support_subset (f := fun x ↦ ‖d n x‖ₑ) fun x hx ↦
         by_contra fun h ↦ hx (by simp [hd0 n x h])).symm

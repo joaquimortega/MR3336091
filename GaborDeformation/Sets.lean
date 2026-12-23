@@ -12,7 +12,7 @@ public import GaborDeformation.Localization.Amalgam
 # Sets of points and weak convergence (Sections 2.2 and 4.1)
 
 Lemmas 4.1 and 4.2, the elementary facts of Section 2.2, and the properties of the weak limits of
-translates that are used in Section 5.
+translates that are used in Section 5. Also the formulas for the norms of `ℓ^∞` and `ℓ^1`.
 
 ## Implementation notes
 
@@ -32,6 +32,15 @@ open scoped ENNReal NNReal ComplexConjugate SchwartzMap RealInnerProductSpace
 namespace GaborDeformation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-! ## The norms of `ℓ^∞` and `ℓ^1` -/
+
+/-- The norm of `ℓ^∞` is the supremum of the moduli. -/
+theorem lpNorm_top_eq_iSup {ι : Type*} (c : ι → ℂ) : lpNorm ∞ c = ⨆ i, ‖c i‖ₑ := ite_eq_left rfl
+
+/-- The norm of `ℓ^1` is the sum of the moduli. -/
+theorem lpNorm_one_eq_tsum {ι : Type*} (c : ι → ℂ) : lpNorm 1 c = ∑' i, ‖c i‖ₑ := by
+  simp [lpNorm]
 
 /-! ## Quantified forms of the definitions -/
 
@@ -143,18 +152,15 @@ theorem IsRelativelySeparated.isClosed {Λ : Set E} (h : IsRelativelySeparated �
 
 /-! ## Section 2.2 -/
 
+/-- A set whose finite subsets have at most `K` elements has at most `K` elements. -/
 private lemma encard_le_of_forall_finset {α : Type*} {s : Set α} {K : ℕ}
     (h : ∀ t : Finset α, ↑t ⊆ s → t.card ≤ K) : s.encard ≤ K := by
-  by_contra hcon
-  have hlt : ((K + 1 : ℕ) : ℕ∞) ≤ s.encard := by
-    rw [Nat.cast_add, Nat.cast_one]
-    exact Order.add_one_le_of_lt (not_le.1 hcon)
-  obtain ⟨t, ht, htc⟩ := exists_subset_encard_eq hlt
-  have htf : t.Finite := finite_of_encard_eq_coe htc
-  have h1 := h htf.toFinset (by simpa using ht)
-  rw [htf.encard_eq_coe_toFinset_card] at htc
-  have h2 : htf.toFinset.card = K + 1 := by exact_mod_cast htc
-  omega
+  rcases s.finite_or_infinite with hs | hs
+  · rw [hs.encard_eq_coe_toFinset_card]
+    exact_mod_cast h _ (by simp)
+  · obtain ⟨t, ht, htc⟩ := hs.exists_subset_card_eq (K + 1)
+    have := h t ht
+    omega
 
 /-- The volume estimate behind formula (4): a `δ`-separated set has at most `(3 max 1 δ⁻¹)ⁿ`
 points in a unit ball. -/
@@ -292,6 +298,7 @@ section Densities
 
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
+/-- If `|t| c ≤ b` for every finite subset `t` of `s`, then `|s| c ≤ b`. -/
 private lemma encard_mul_le_of_forall_finset {α : Type*} {s : Set α} {c b : ℝ≥0∞}
     (h : ∀ t : Finset α, ↑t ⊆ s → (t.card : ℝ≥0∞) * c ≤ b) : (s.encard : ℝ≥0∞) * c ≤ b := by
   rcases s.finite_or_infinite with hs | hs
@@ -303,6 +310,8 @@ private lemma encard_mul_le_of_forall_finset {α : Type*} {s : Set α} {c b : �
     exact h t ht
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [(volume : Measure E).IsAddHaarMeasure] in
+/-- The integral of the sum of the indicator functions of the balls centred at the points of `F`
+is the sum of the measures of the balls. -/
 private lemma lintegral_sum_indicator_one
     (ν : Measure E) (F : Finset E) (r : ℝ) :
     ∫⁻ x, ∑ a ∈ F, (ball a r).indicator 1 x ∂ν = ∑ a ∈ F, ν (ball a r) := by

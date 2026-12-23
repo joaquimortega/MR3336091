@@ -14,6 +14,17 @@ import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 # Lipschitz deformations of sets (Section 6)
 
 Examples 6.2 and 6.3, Lemma 6.4 with Remarks 6.5 and 6.6, Lemmas 6.7 and 6.8.
+
+Examples 6.3 and Lemma 6.4 with its remarks all follow from one criterion
+(`isLipschitzDeformation_of_enorm_sub_le`): `T_n(0) = 0` and `T_n - id` has increments that tend
+to `0` uniformly on pairs of points at distance at most `1`. Lemma 6.4 obtains this from Morrey's
+inequality: the inequality of Tau Ceti for `C¹` maps is applied to the mollifications of the map.
+Lemmas 6.7 and 6.8 are deduced from the statements on weak convergence in `Localization`.
+
+## Implementation notes
+
+* Lemmas 6.7 (c), 6.8 (a) and 6.8 (b) do not need that `Λ` is relatively separated.
+* `lemma6_4` and `remark6_6` assume that each `T_n` is continuous and has a weak derivative.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -27,6 +38,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ## Elementary facts and examples -/
 
+omit [FiniteDimensional ℝ E] in
 /-- Lipschitz convergence implies weak convergence. -/
 theorem IsLipschitzDeformation.weakConv {τ : ℕ → E → E} {Λ : Set E}
     (h : IsLipschitzDeformation τ Λ) : WeakConv (fun n ↦ τ n '' Λ) Λ := by
@@ -65,6 +77,7 @@ theorem IsLipschitzDeformation.weakConv {τ : ℕ → E → E} {Λ : Set E}
     exact key a (h2 a ha b hb (h3 a ha b hb hab))
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- A subsequence of a Lipschitz deformation is a Lipschitz deformation. -/
 theorem IsLipschitzDeformation.subseq {τ : ℕ → E → E} {Λ : Set E}
     (h : IsLipschitzDeformation τ Λ) {k : ℕ → ℕ} (hk : StrictMono k) :
     IsLipschitzDeformation (fun n ↦ τ (k n)) Λ := by
@@ -467,8 +480,7 @@ theorem IsLipschitzDeformation.exists_isRelSep {τ : ℕ → E → E} {Λ : Set 
   linarith [dist_triangle_right (τ n a) (τ n a₀) z]
 
 omit [FiniteDimensional ℝ E] in
-/-- **Lemma 6.7 (c).** The paper assumes that `Λ` is relatively
-separated; this is not needed. -/
+/-- **Lemma 6.7 (c).** The paper assumes that `Λ` is relatively separated; this is not needed. -/
 theorem lemma6_7c {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
     (hρ : IsRelativelyDense Λ) :
     limsup (fun n ↦ hole (τ n '' Λ)) atTop < ∞ := by
@@ -482,8 +494,8 @@ theorem lemma6_7c {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformatio
   rw [edist_dist]
   exact ENNReal.ofReal_le_ofReal hax.le
 
-/-- **Lemma 6.8 (a).** The paper assumes that `Λ` is relatively
-separated; this is not needed. -/
+omit [FiniteDimensional ℝ E] in
+/-- **Lemma 6.8 (a).** The paper assumes that `Λ` is relatively separated; this is not needed. -/
 theorem lemma6_8a {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
     {Γ : Set E} {a : ℕ → E} (ha : ∀ n, a n ∈ Λ)
     (hΓ : WeakConv (fun n ↦ (fun b ↦ b - τ n (a n)) '' (τ n '' Λ)) Γ) : Γ ∈ weakLimits Λ := by
@@ -491,8 +503,7 @@ theorem lemma6_8a {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformatio
   exact mem_weakLimits_iff.2
     ((isLipschitzDeformation_iff.1 h).isWeakLimitSet ha (weakConv_iff.1 hΓ))
 
-/-- **Lemma 6.8 (b).** The paper assumes that `Λ` is relatively
-separated; this is not needed. -/
+/-- **Lemma 6.8 (b).** The paper assumes that `Λ` is relatively separated; this is not needed. -/
 theorem lemma6_8b {τ : ℕ → E → E} {Λ : Set E} (h : IsLipschitzDeformation τ Λ)
     (hρ : IsRelativelyDense Λ) {Γ : Set E} {z : ℕ → E}
     (hΓ : WeakConv (fun n ↦ (fun b ↦ b - z n) '' (τ n '' Λ)) Γ) : Γ ∈ weakLimits Λ := by

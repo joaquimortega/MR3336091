@@ -193,8 +193,8 @@ theorem reflect_apply (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) (l : ι) :
     reflect σ x l = ((σ l : ℤ) : ℝ) * x l := rfl
 
 /-- A sign has modulus `1`. -/
-theorem abs_sign (u : ℤˣ) : |((u : ℤ) : ℝ)| = 1 := by
-  rcases Int.units_eq_one_or u with h | h <;> simp [h]
+theorem abs_sign (u : ℤˣ) : |((u : ℤ) : ℝ)| = 1 :=
+  abs_unit_intCast u
 
 /-- Reflections are involutions. -/
 theorem reflect_reflect (σ : ι → ℤˣ) (x : EuclideanSpace ℝ ι) : reflect σ (reflect σ x) = x := by

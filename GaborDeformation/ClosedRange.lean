@@ -7,6 +7,8 @@ module
 
 public import GaborDeformation.Localization.Tools
 
+import GaborDeformation.Sets
+
 /-!
 # The closed range theorem for operators on `ℓ¹`
 
@@ -27,14 +29,13 @@ variable {I J : Type*}
 /-- The space `ℓ¹`. -/
 private abbrev L1 (I : Type*) := lp (fun _ : I ↦ ℂ) 1
 
-private lemma lpNorm_one (c : I → ℂ) : lpNorm 1 c = ∑' i, ‖c i‖ₑ := by
-  simp [lpNorm]
-
+/-- A sequence is in `ℓ¹` if and only if the sum of its moduli is finite. -/
 private lemma memℓp_one_iff {c : I → ℂ} : Memℓp c 1 ↔ ∑' i, ‖c i‖ₑ ≠ ∞ := by
   rw [memℓp_gen_iff (by simp)]
   simp only [ENNReal.toReal_one, Real.rpow_one, eNorm_eq_nnNorm,
     ENNReal.tsum_coe_ne_top_iff_summable, ← coe_nnNorm, NNReal.summable_coe]
 
+/-- The norm in `ℓ¹` is the sum of the moduli. -/
 private lemma enorm_L1 (c : L1 I) : ‖c‖ₑ = ∑' i, ‖c i‖ₑ := by
   have h : ‖c‖ = ∑' i, ‖c i‖ := by
     simpa using lp.norm_eq_tsum_rpow (p := 1) (by simp) c
@@ -107,13 +108,13 @@ private lemma mem_closure_image_closedBall {A : I → J → ℂ} (T : L1 J →L[
   have hu0 : 0 ≤ u := (norm_nonneg _).trans (hmem 0 (by simp))
   set a : I → ℂ := fun i ↦ l (lp.single 1 i 1) with ha
   have hafin : lpNorm ∞ a < ∞ := by
-    simp only [lpNorm, ite_true]
+    rw [lpNorm_top_eq_iSup]
     refine lt_of_le_of_lt (iSup_le fun i ↦ ?_) (ENNReal.ofReal_lt_top (r := ‖l‖))
     rw [← ofReal_norm]
     refine ENNReal.ofReal_le_ofReal ((l.le_opNorm _).trans_eq ?_)
     rw [lp.norm_single (p := 1) zero_lt_one, norm_one, mul_one]
   have hAa : (lpNorm ∞ fun j ↦ ∑' i, A i j * a i) ≤ ENNReal.ofReal u := by
-    simp only [lpNorm, ite_true]
+    rw [lpNorm_top_eq_iSup]
     refine iSup_le fun j ↦ ?_
     have h1 : l (T (lp.single 1 j 1)) = ∑' i, A i j * a i := by
       rw [← (hasSum_clm_single l _).tsum_eq]
@@ -126,7 +127,7 @@ private lemma mem_closure_image_closedBall {A : I → J → ℂ} (T : L1 J →L[
   have haδ : ∀ i, ‖a i‖ ≤ u / δ := fun i ↦ by
     have h1 : (δ : ℝ≥0∞) * ‖a i‖ₑ ≤ ENNReal.ofReal u := by
       refine le_trans ?_ ((h a hafin).trans hAa)
-      simp only [lpNorm, ite_true]
+      rw [lpNorm_top_eq_iSup]
       gcongr
       exact le_iSup (fun i ↦ ‖a i‖ₑ) i
     rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
@@ -218,7 +219,7 @@ theorem exists_preimage_of_lower_bound {A : I → J → ℂ} {M : ℝ≥0} (hA :
     {b : I → ℂ} (hb : lpNorm 1 b < ∞) :
     ∃ c : J → ℂ, lpNorm 1 c ≤ 2 * (δ : ℝ≥0∞)⁻¹ * lpNorm 1 b ∧ ∀ i, ∑' j, A i j * c j = b i := by
   obtain ⟨T, hT⟩ := exists_clm hA
-  rw [lpNorm_one] at hb
+  rw [lpNorm_one_eq_tsum] at hb
   set b' : L1 I := ⟨b, memℓp_one_iff.2 hb.ne⟩
   have hδ' : (0 : ℝ) < δ := NNReal.coe_pos.2 hδ
   obtain ⟨c, hc, hTc⟩ := exists_preimage T hδ'
@@ -228,7 +229,7 @@ theorem exists_preimage_of_lower_bound {A : I → J → ℂ} {M : ℝ≥0} (hA :
   rw [ofReal_norm, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul zero_le_two,
     ENNReal.ofReal_inv_of_pos hδ', ofReal_norm, ENNReal.ofReal_coe_nnreal,
     ENNReal.ofReal_ofNat, enorm_L1, enorm_L1] at h1
-  rwa [lpNorm_one, lpNorm_one]
+  rwa [lpNorm_one_eq_tsum, lpNorm_one_eq_tsum]
 
 /-- If the operator is onto `ℓ¹(I)`, the transpose is bounded below. -/
 theorem exists_lower_bound_of_surjective {A : I → J → ℂ} {M : ℝ≥0}
@@ -241,10 +242,10 @@ theorem exists_lower_bound_of_surjective {A : I → J → ℂ} {M : ℝ≥0}
   obtain ⟨T, hT⟩ := exists_clm hA
   have hsurj : Function.Surjective T := fun b ↦ by
     have hb : lpNorm 1 b < ∞ := by
-      rw [lpNorm_one, ← enorm_L1]
+      rw [lpNorm_one_eq_tsum, ← enorm_L1]
       exact eNorm_lt_top
     obtain ⟨c, hc, hcb⟩ := h b hb
-    rw [lpNorm_one] at hc
+    rw [lpNorm_one_eq_tsum] at hc
     refine ⟨⟨c, memℓp_one_iff.2 hc.ne⟩, lp.ext (funext fun i ↦ ?_)⟩
     rw [hT]
     exact hcb i
@@ -253,7 +254,7 @@ theorem exists_lower_bound_of_surjective {A : I → J → ℂ} {M : ℝ≥0}
   have hC0 : C ≠ 0 := (NNReal.coe_pos.1 hC).ne'
   refine ⟨C⁻¹, inv_pos.2 (NNReal.coe_pos.1 hC), fun a ha ↦ ?_⟩
   set S := lpNorm ∞ fun j ↦ ∑' i, A i j * a i with hS
-  simp only [lpNorm, ite_true] at ha hS ⊢
+  rw [lpNorm_top_eq_iSup] at ha hS ⊢
   set K := ⨆ i, ‖a i‖ₑ
   rw [ENNReal.coe_inv hC0, mul_comm, ← div_eq_mul_inv]
   refine ENNReal.div_le_of_le_mul' (iSup_le fun i ↦ ?_)
