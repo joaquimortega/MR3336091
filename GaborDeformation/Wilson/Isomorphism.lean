@@ -199,7 +199,7 @@ private theorem IsWilsonBasis.hasSum_inner (hw : IsWilsonBasis g Γ w) {h k : Rd
 theorem IsWilsonBasis.synthesis_coeff (hφ : φ ≠ 0) (hw : IsWilsonBasis g Γ w) {f : 𝓢'(Rd d, ℂ)}
     (hf : MemMod φ ∞ f) : synthesis w (fun γ ↦ modPairing φ f (w γ)) = f := by
   obtain ⟨Φ, N, hF⟩ := hw.exists_isLocalizedFamily φ
-  obtain ⟨C, hC⟩ := exists_lpNorm_modPairing_le hφ hF.norm_lt_top N (Fin d → ℤˣ)
+  obtain ⟨C, hC⟩ := exists_lpNorm_modPairing_le hF.norm_lt_top N (Fin d → ℤˣ)
   refine IsSynthesis.eq_synthesis fun ψ ↦ ?_
   set h : Rd d → ℂ := fun t ↦ conj (ψ t)
   have hh : IsFeichtinger h :=
@@ -285,7 +285,7 @@ theorem IsWilsonBasis.exists_norm_equiv (hφ : φ ≠ 0) (hw : IsWilsonBasis g �
       lpNorm p (fun γ ↦ modPairing φ f (w γ)) ≤ C * modNorm φ p f ∧
         modNorm φ p f ≤ C * lpNorm p fun γ ↦ modPairing φ f (w γ) := by
   obtain ⟨Φ, N, hF⟩ := hw.exists_isLocalizedFamily φ
-  obtain ⟨C₁, h1⟩ := exists_lpNorm_modPairing_le hφ hF.norm_lt_top N (Fin d → ℤˣ)
+  obtain ⟨C₁, h1⟩ := exists_lpNorm_modPairing_le hF.norm_lt_top N (Fin d → ℤˣ)
   obtain ⟨C₂, h2⟩ := exists_modNorm_synthesis_le hφ hF.norm_lt_top N (Fin d → ℤˣ)
   have hC : 0 < C₁ + C₂ + 1 := by positivity
   refine ⟨C₁ + C₂ + 1, hC, fun p hp f hf ↦ ⟨?_, ?_⟩⟩

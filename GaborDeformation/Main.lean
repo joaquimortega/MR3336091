@@ -193,7 +193,7 @@ theorem remark7_3 {g : Rd d → ℂ} (hg : IsFeichtinger g) {Λ : Set (Phase d)}
   obtain ⟨Φ, hΦ, hfam⟩ := exists_isLocalizedFamily_gabor φ hg
   obtain ⟨N, hN⟩ := hτ.exists_isRelSep (lemma2_2a hg.1 hΛ).1
   obtain ⟨A, hA, h32⟩ := theorem3_2a_uniform hφ hΦ N hA₀
-  obtain ⟨C, hC⟩ := exists_lpNorm_modPairing_le hφ hΦ N Unit
+  obtain ⟨C, hC⟩ := exists_lpNorm_modPairing_le hΦ N Unit
   refine ⟨(A : ℝ) ^ 2, (C : ℝ) ^ 2, by positivity, ?_⟩
   filter_upwards [htop, hN] with n hn hNn f hf
   have hF := hfam (fun a : Λ ↦ τ n a) N hNn
